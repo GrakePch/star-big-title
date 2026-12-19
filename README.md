@@ -22,6 +22,8 @@ Keep the game in the foreground. Windowed or borderless mode works best. Press *
 
 Telemetry stays on your PC. The app saves no flight history. It encrypts your passphrase locally for automatic reconnection. Select **Forget passphrase** to remove it.
 
-Independent community project. Neither RSI nor Cloud Imperium Games endorses or supports it. [MIT](LICENSE) covers the original code and sound. See [third-party notices](THIRD_PARTY_NOTICES.txt) for other materials.
+The original code and sound are licensed under [MIT](LICENSE). Chinese location names come from the Star Citizen Chinese Localization Team’s [TheWanderingCitizen/SCCL](https://github.com/TheWanderingCitizen/SCCL) project. The translations and their adaptations are distributed under [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/).
+
+Independent community project. Neither RSI nor Cloud Imperium Games endorses or supports it. See [third-party notices](THIRD_PARTY_NOTICES.txt) for details.
 
 **Support and privacy** · [i@grakep.ch](mailto:i@grakep.ch)

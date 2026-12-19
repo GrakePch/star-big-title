@@ -22,6 +22,8 @@
 
 遥测数据仅在本机处理，不保存飞行记录。应用会在本机加密保存口令，用于自动重连。点击「清除口令」即可删除。
 
-本项目由社区独立开发，未获 RSI 或 Cloud Imperium Games 背书或支持。原创代码和音效采用 [MIT 许可](LICENSE)，其他素材详见[第三方声明](THIRD_PARTY_NOTICES.txt)。
+原创代码和音效采用 [MIT 许可](LICENSE)。中文地名来自星际公民汉化组的 [TheWanderingCitizen/SCCL](https://github.com/TheWanderingCitizen/SCCL) 仓库。汉化文本及其改编按 [CC BY-NC-SA 4.0（署名—非商业性使用—相同方式共享）](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.zh-hans) 发布。
+
+本项目由社区独立开发，未获 RSI 或 Cloud Imperium Games 背书或支持。详见[第三方声明](THIRD_PARTY_NOTICES.txt)。
 
 **技术支持与隐私咨询** · [i@grakep.ch](mailto:i@grakep.ch)

@@ -31,21 +31,29 @@ of sdk/LICENSE for RSI's written permission requirements.
 3. 地名与社区翻译 / Location data and community translations
 
 src/data/locations.json 中的游戏地点标识、原文和中文译文不纳入 MIT 许可。
-中文译文来自星际公民汉化组。项目筛选了有匹配译文的地名，按游戏地点标识
-关联中英文名称，并转换为 JSON。译文及对译文的改编按 CC BY-NC-SA 4.0
-提供，须署名、仅限非商业使用，分享改编内容时须采用相同许可。
+中文译文来自星际公民汉化组的 TheWanderingCitizen/SCCL 仓库，经 42KIT
+发布的 global.ini 获取。本项目筛选地名，按游戏地点标识关联中英文名称，
+并转换为 JSON。汉化文本及其改编按 CC BY-NC-SA 4.0 发布，须署名、
+仅限非商业使用，分享改编内容时须采用相同许可。
 
 Game identifiers, original game text and community translations in
 src/data/locations.json are outside the MIT grant. The project selected
 matching location entries, paired English and Chinese labels with game
-identifiers and converted the result to JSON. Credit for the Chinese text
-goes to 星际公民汉化组 (Star Citizen Chinese Localization Team, 42KIT).
+identifiers and converted the result to JSON. Chinese names come from the
+TheWanderingCitizen/SCCL repository maintained by 星际公民汉化组 (Star Citizen
+Chinese Localization Team), via the global.ini files distributed by 42KIT.
 The translations and adaptations of that text are distributed under
 Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International
 (CC BY-NC-SA 4.0). Credit the team, link the license, indicate changes,
 use the material only for noncommercial purposes and share adaptations
 under the same license. Game content remains subject to its owners' rights.
 
+SCCL 的 README 将协议缩写写作“CC BY-NA-SA 4.0”。本文采用 Creative Commons
+对“署名—非商业性使用—相同方式共享 4.0”的正式缩写 CC BY-NC-SA 4.0。
+The SCCL README spells the abbreviation “CC BY-NA-SA 4.0”. This notice uses
+the Creative Commons abbreviation for the license linked below, CC BY-NC-SA 4.0.
+
+https://github.com/TheWanderingCitizen/SCCL
 https://citizenwiki.cn/Localization
 https://citizenwiki.cn/Localization/disclaimer
 https://sczh.42kit.com/full/global.ini
