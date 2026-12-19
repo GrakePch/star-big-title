@@ -1,0 +1,35 @@
+{
+  "name": "star-big-title",
+  "productName": "Star Big Title",
+  "description": "Location titles for Star Citizen",
+  "version": "0.1.0",
+  "license": "MIT",
+  "private": true,
+  "main": "src/release.cjs",
+  "scripts": {
+    "start": "npm run build:ui && electron .",
+    "build:ui": "node build/prepare.mjs",
+    "app": "npm start",
+    "dist": "npm run build:ui && electron-builder --config build/windows.cjs --win portable zip --x64 --publish never && node tests/package.cjs",
+    "check:release": "npm run build:ui && node tests/release.cjs",
+    "test": "node --test tests/passphrase.test.cjs tests/preferences.test.cjs tests/titles.test.cjs",
+    "check:ui": "npm run check:release"
+  },
+  "dependencies": {
+    "@fontsource-variable/google-sans": "5.3.5",
+    "@grpc/grpc-js": "1.14.7",
+    "@grpc/proto-loader": "0.8.1",
+    "koffi": "3.5.1"
+  },
+  "devDependencies": {
+    "@electron/asar": "3.4.1",
+    "@material/web": "2.5.0",
+    "@mdi/js": "7.4.47",
+    "@resvg/resvg-js": "2.6.2",
+    "electron": "45.8.2",
+    "electron-builder": "26.18.0",
+    "esbuild": "0.28.2",
+    "playwright-core": "1.66.1",
+    "png-to-ico": "3.0.2"
+  }
+}

@@ -1,0 +1,80 @@
+:root {
+  color-scheme: dark;
+  --font: 'Google Sans Variable', 'Microsoft YaHei UI', sans-serif;
+  --md-ref-typeface-brand: var(--font);
+  --md-ref-typeface-plain: var(--font);
+  --md-sys-color-primary:#77beff;
+  --md-sys-color-on-primary:#002e50;
+  --md-sys-color-secondary-container:#194a71;
+  --md-sys-color-on-secondary-container:#d4ebff;
+  --md-sys-color-surface:#10151c;
+  --md-sys-color-surface-container-high:#212b38;
+  --md-sys-color-on-surface:#e6edf6;
+  --md-sys-color-on-surface-variant:#bac7d6;
+  --md-sys-color-outline:#627486;
+  --md-sys-color-error:#ffb4ab;
+  --md-sys-color-scrim:#000;
+  --md-filled-button-container-color:#54adf7;
+  --md-filled-button-container-height:46px;
+  --md-outlined-text-field-container-shape:12px;
+  --md-outlined-segmented-button-label-text-weight:500;
+  --md-outlined-segmented-button-spacing-leading:9px;
+  --md-outlined-segmented-button-spacing-trailing:9px;
+  --md-outlined-segmented-button-container-height:42px;
+}
+* { box-sizing:border-box }
+[hidden] { display:none !important }
+body { margin:0; background:var(--md-sys-color-surface); color:var(--md-sys-color-on-surface);
+  font:14px/1.5 var(--font); user-select:none }
+header { background:#10151c; position:sticky; top:0; z-index:3; display:flex; gap:10px; align-items:center;
+  padding:0 18px; height:44px; -webkit-app-region:drag; font-weight:600; letter-spacing:.15px }
+main { max-width:760px; margin:auto; padding:12px 28px 10px; display:grid; gap:12px }
+.row,h2 { display:flex; align-items:center; gap:12px }
+.row { justify-content:space-between }
+h1,h2,p { margin:0 }
+h1 { font-weight:500; font-size:29px; line-height:1.35; letter-spacing:-.5px }
+.head { padding:0 6px 3px }
+#status { color:#becbd9; font-size:13px; display:flex; align-items:center; gap:8px }
+#status::before { content:''; width:8px; height:8px; border-radius:50%; background:#8393a1 }
+#status[data-phase=connected]::before { background:#6ddcb9 }
+#status:is([data-phase=waiting],[data-phase=connecting])::before { background:#f2c275 }
+section { padding:19px 22px; border-radius:23px; background:#19212b }
+h2 { font-size:17px; font-weight:550; line-height:24px }
+svg { width:22px;height:22px;fill:currentColor;flex:none }
+h2 svg { color:var(--md-sys-color-primary) }
+#forget { margin:-8px -9px -8px 0 }
+.controls { margin:18px 0 12px; gap:14px }
+#secret { flex:1; min-width:0 }
+#action { min-width:110px }
+.secondary { --md-filled-button-container-color:#2d4155;--md-sys-color-on-primary:#d2e8ff }
+#hint,footer { font-size:13px; color:#afbecf; line-height:20px }
+#hint.warning { color:var(--md-sys-color-error) }
+#mode { margin:14px 0 }
+#sample {
+  background:center/cover no-repeat url('crusader.webp');
+  border-radius:13px; display:grid; place-items:center;
+  text-align:center; height:clamp(112px,100vh - 656px,200px); color:white; line-height:1.08 }
+#primary { font-size:clamp(45px,9vh,82px); font-weight:700; letter-spacing:-.044em; font-variation-settings:'GRAD' 170 }
+#secondary { font-size:15px; letter-spacing:.19em; padding-left:.19em; font-weight:700; margin-top:7px }
+#secondary:empty { display:none }
+#ui { width:54%; max-width:270px }
+.language,.sound { padding-block:16px }
+.sound h2 { white-space:nowrap }
+#volume { flex:1; min-width:0; margin-left:8px; --md-slider-inactive-track-color:#43576b }
+#level { min-width:4ch; text-align:right; font-variant-numeric:tabular-nums }
+#volume[disabled] + #level { color:#8995a2 }
+#previewSound { --md-icon-button-icon-color:var(--md-sys-color-primary); margin-right:-7px }
+#previewSound svg { width:26px; height:26px }
+footer { padding:0 5px 0 8px; margin-top:-5px }
+footer md-text-button { margin-right:-8px }
+md-dialog p { margin-bottom:14px }
+.email { user-select:all; color:var(--md-sys-color-primary) }
+small { font-size:14px;color:#b5cbe1 }
+pre { white-space:pre-wrap; user-select:text; overflow-wrap:anywhere; font:12px/1.6 var(--font) }
+@media(max-height:775px){
+  main { gap:8px; padding-block:5px }
+  section {padding-block:13px}
+  #mode { margin:11px 0 }
+  #sample {height:clamp(110px,100vh - 600px,170px)}
+  .controls {margin:13px 0 7px}
+}

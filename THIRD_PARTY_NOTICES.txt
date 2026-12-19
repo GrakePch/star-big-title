@@ -1,0 +1,95 @@
+Star Big Title
+许可范围与第三方声明 / License scope and third-party notices
+
+Star Big Title 是独立的非官方工具，未获 RSI 或 Cloud Imperium Games 背书或支持。
+Star Big Title is an independent, unofficial tool. Neither RSI nor Cloud
+Imperium Games endorses or supports it.
+技术支持与隐私咨询 / Support and privacy inquiries  i@grakep.ch
+
+1. 项目原创内容 / Original work
+
+根目录 LICENSE 中的 MIT 许可适用于项目原创代码和原创合成音效
+src/arrival.wav。第三方材料各自适用下列条款。再分发时请保留相应许可与声明。
+
+The MIT license in LICENSE covers the project's original code and the
+original synthesized sound in src/arrival.wav. Third-party materials retain
+their own terms. Keep the applicable licenses and notices with copies.
+
+2. 十字军预览图 / Crusader preview
+
+项目作者在游戏内拍摄了 src/settings/crusader.webp 的原图，并做了调色、
+缩放和压缩。作者对截图及这些处理有权授权的部分采用 MIT 许可。
+游戏画面中的美术、标志和商标仍归各自权利人所有。
+
+The project author captured the screenshot in Star Citizen, adjusted its
+colors, resized it and compressed it as src/settings/crusader.webp. The MIT
+license covers only the rights the author can grant in the capture and edits.
+It grants no rights in the underlying game artwork, logos or trademarks.
+The SDK license does not grant permission for this screenshot. See section 3
+of sdk/LICENSE for RSI's written permission requirements.
+
+3. 地名与社区翻译 / Location data and community translations
+
+src/data/locations.json 中的游戏地点标识、原文和中文译文不纳入 MIT 许可。
+中文译文来自星际公民汉化组。项目筛选了有匹配译文的地名，按游戏地点标识
+关联中英文名称，并转换为 JSON。译文及对译文的改编按 CC BY-NC-SA 4.0
+提供，须署名、仅限非商业使用，分享改编内容时须采用相同许可。
+
+Game identifiers, original game text and community translations in
+src/data/locations.json are outside the MIT grant. The project selected
+matching location entries, paired English and Chinese labels with game
+identifiers and converted the result to JSON. Credit for the Chinese text
+goes to 星际公民汉化组 (Star Citizen Chinese Localization Team, 42KIT).
+The translations and adaptations of that text are distributed under
+Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International
+(CC BY-NC-SA 4.0). Credit the team, link the license, indicate changes,
+use the material only for noncommercial purposes and share adaptations
+under the same license. Game content remains subject to its owners' rights.
+
+https://citizenwiki.cn/Localization
+https://citizenwiki.cn/Localization/disclaimer
+https://sczh.42kit.com/full/global.ini
+https://sczh.42kit.com/orginal/global.ini
+https://creativecommons.org/licenses/by-nc-sa/4.0/
+
+4. Star Citizen SDK
+
+sdk/sc/game/telemetry/v1/ 下的协议文件原样保留，适用 sdk/LICENSE 和
+sdk/NOTICE。使用 SDK 的集成工具及其功能须免费提供，商业使用须事先取得
+RSI 的书面同意。MIT 许可不改变这些条款。
+
+Copyright Cloud Imperium Games. The unmodified api.proto and types.proto in
+sdk/sc/game/telemetry/v1/ are provided under the Star Citizen Developer Terms
+and Licence in sdk/LICENSE. Retain that license and sdk/NOTICE. Recipients
+receive rights in the SDK directly from RSI. Keep the integration and its
+features free. Commercial use requires RSI's prior written agreement.
+https://github.com/cig-oss/starcitizen-sdk
+
+5. 字体、图标与界面 / Fonts, icons and interface
+
+Google Sans (Google Sans Project Authors, @fontsource-variable/google-sans)
+    SIL Open Font License 1.1. System fallback fonts are not bundled.
+    https://github.com/googlefonts/googlesans
+
+Material Design Icons by Pictogrammers (@mdi/js)
+    Apache License 2.0. Star Shooting is placed on a custom blue background
+    and rendered at multiple sizes for the application and tray.
+    Other icons include Gamepad Variant Outline, Key Outline, Eye Outline,
+    Eye Off Outline, Format Title, Translate, Volume High and Play Circle Outline.
+    https://pictogrammers.com/docs/general/license/
+    https://www.apache.org/licenses/LICENSE-2.0
+
+Material Web (@material/web)    Apache License 2.0
+Lit (lit, lit-html, lit-element, @lit/reactive-element)    BSD-3-Clause
+TypeScript helpers (tslib)    0BSD
+
+6. 运行时与依赖 / Runtime and dependencies
+
+Electron    MIT. See LICENSE.electron.txt in the Windows distribution.
+Chromium    See LICENSES.chromium.html for its component-specific terms.
+gRPC (@grpc/grpc-js, @grpc/proto-loader)    Apache License 2.0
+Koffi (koffi, @koromix/koffi-win32-x64)    MIT
+
+其余依赖适用各自随附的许可。构建工具的许可仅适用于相应工具和所含材料。
+Other dependencies retain the licenses supplied with their respective
+packages. Build tools and any materials they supply retain their own terms.

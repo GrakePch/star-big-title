@@ -1,0 +1,10 @@
+* { margin:0; padding:0; pointer-events:none; user-select:none }
+body {
+  display:grid; place-items:center; width:100vw; height:100vh; overflow:hidden;
+  background:transparent; color:white; font-family:"Google Sans Variable","Microsoft YaHei UI",sans-serif;
+}
+#titles { text-align:center; width:100vw; white-space:nowrap }
+#title,#subtitle { width:max-content; margin:auto; font-weight:700; font-variation-settings:"GRAD" 170; line-height:1.06 }
+#title { letter-spacing:-.044em; padding-right:.044em }
+#subtitle { margin-top:1.85vh; letter-spacing:.19em; padding-left:.19em; line-height:1.25 }
+#subtitle:empty { display:none }

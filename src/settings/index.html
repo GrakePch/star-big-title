@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'none'; connect-src 'none'">
+  <title>Star Big Title</title>
+  <link rel="stylesheet" href="../../node_modules/@fontsource-variable/google-sans/full.css">
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="bundle.js"></script>
+</head>
+<body>
+  <header><img src="mark.svg" alt="" width="26" height="26">Star Big Title</header>
+  <main hidden>
+    <div class="row head"><h1 data-text="settings"></h1><span id="status" role="status"></span></div>
+    <section>
+      <div class="row">
+        <h2><svg data-icon="game"></svg><span data-text="connection"></span></h2>
+        <md-text-button id="forget" hidden></md-text-button>
+      </div>
+      <div class="row controls">
+        <md-outlined-text-field id="secret" type="password" autocomplete="off" spellcheck="false">
+          <svg slot="leading-icon" data-icon="key"></svg>
+          <md-icon-button slot="trailing-icon" id="eye" toggle>
+            <svg data-icon="show"></svg>
+            <svg slot="selected" data-icon="hide"></svg>
+          </md-icon-button>
+        </md-outlined-text-field>
+        <md-filled-button id="action"></md-filled-button>
+      </div>
+      <p id="hint" aria-live="polite"></p>
+    </section>
+    <section>
+      <h2><svg data-icon="title"></svg><span data-text="titleLang"></span></h2>
+      <md-outlined-segmented-button-set id="mode">
+        <md-outlined-segmented-button data-value="en"></md-outlined-segmented-button>
+        <md-outlined-segmented-button data-value="zh"></md-outlined-segmented-button>
+        <md-outlined-segmented-button data-value="both"></md-outlined-segmented-button>
+      </md-outlined-segmented-button-set>
+      <div id="sample" aria-live="polite">
+        <div><strong id="primary"></strong><div id="secondary" lang="zh-CN"></div></div>
+      </div>
+    </section>
+    <section class="row sound">
+      <h2><svg data-icon="sound"></svg><label for="sound" data-text="sound"></label></h2>
+      <md-switch id="sound"></md-switch>
+      <md-slider id="volume" min="0" max="100" step="1"></md-slider>
+      <output id="level" for="volume"></output>
+      <md-icon-button id="previewSound"><svg data-icon="play"></svg></md-icon-button>
+    </section>
+    <section class="row language">
+      <h2><svg data-icon="language"></svg><span data-text="uiLang"></span></h2>
+      <md-outlined-segmented-button-set id="ui">
+        <md-outlined-segmented-button data-value="en" label="English"></md-outlined-segmented-button>
+        <md-outlined-segmented-button data-value="zh" label="简体中文"></md-outlined-segmented-button>
+      </md-outlined-segmented-button-set>
+    </section>
+    <footer class="row"><span data-text="tray"></span><md-text-button id="about" data-text="about"></md-text-button></footer>
+  </main>
+  <md-dialog id="info">
+    <div slot="headline">Star Big Title <small id="version"></small></div>
+    <div slot="content">
+      <p data-text="help"></p><p data-text="privacy"></p><p data-text="credits"></p>
+      <p data-text="scope"></p>
+      <p><span data-text="contact"></span>　<span class="email">i@grakep.ch</span></p>
+      <md-text-button id="licenses" data-text="licenses"></md-text-button>
+      <pre hidden id="notice"></pre>
+    </div>
+    <div slot="actions"><md-text-button id="done" data-text="done"></md-text-button></div>
+  </md-dialog>
+</body>
+</html>
