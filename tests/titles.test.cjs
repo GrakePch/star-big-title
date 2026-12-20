@@ -141,6 +141,28 @@ const origin = ['NyxSolarSystem','NyxStar','RR_JP_NyxCastra']
 const target = ['StantonSolarSystem','StantonStar','RR_JP_StantonMagnus']
 const fast = { speed_m_s:1282 }
 
+test('wormhole exits and manual replays show the full system name, distinct from the star', () => {
+  for (const [name,zh] of [['Nyx','尼克斯'],['Stanton','斯坦顿'],['Pyro','派罗']]) {
+    const detector = new ArrivalDetector()
+    const system = {id:name+'SolarSystem', display_name:name+' System'}
+    const star = {id:name+'Star', display_name:name}
+    const hierarchy = [system,star,{id:'RR_JP_Exit',display_name:'Exit Gateway'}]
+    const feed = (time,path) => detector.next({game:'GAME_STATE_IN_GAME',hierarchy:path,...fast},time)
+    feed(0,[{id:'OriginSolarSystem',display_name:'Origin System'}])
+    assert.equal(feed(100,hierarchy),undefined)
+    const arrival = feed(600,hierarchy)
+    for (const place of [arrival,detector.replayPlace(hierarchy),detector.replayPlace([system,star])]) {
+      assert.equal(place.id,system.id)
+      assert.equal(titleText(place,'en').title,name.toUpperCase()+' SYSTEM')
+      assert.equal(titleText(place,'zh').title,zh+'星系')
+      assert.equal(titleText(place).title,name.toUpperCase()+' SYSTEM')
+      assert.equal(titleText(place).subtitle,zh+'星系')
+    }
+    assert.equal(titleText(star).title,name.toUpperCase())
+    assert.equal(titleText(star).subtitle,zh)
+  }
+})
+
 test('manual replay uses the deepest named place and tolerates missing locations', () => {
   const detector = new ArrivalDetector()
   assert.equal(detector.replayPlace(null),undefined)

@@ -13,8 +13,7 @@ function titleText(place, language = 'both') {
   // The DataCore snapshot can be older than the game. Never guess by a similar name.
   const match = entry && [entry.en, entry.zh].some(label =>
     clean(label).toLowerCase() === name.toLowerCase())
-  let primary = match ? (language === 'zh' ? entry.zh : entry.en) : name
-  if (isSystem(place.id)) primary = primary.replace(/\s+System$/i, '')
+  const primary = match ? (language === 'zh' ? entry.zh : entry.en) : name
   return {
     title: clean(primary).toUpperCase(),
     subtitle: match && language === 'both' ? clean(entry.zh) : '',
