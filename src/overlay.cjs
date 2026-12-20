@@ -22,7 +22,7 @@ function createOverlay() {
   const loaded = window.loadFile(path.join(__dirname, 'overlay.html')).then(() => {
     if (!window.isDestroyed()) window.showInactive()
   })
-  let id = 0, checking, timeout, live = false
+  let id = 0, checking, timeout, live = false, replaying = false
 
   function hide(finishSound = false) {
     if (!live && !timeout && !pending) return
@@ -30,6 +30,7 @@ function createOverlay() {
     clearInterval(checking)
     clearTimeout(timeout)
     live = false
+    replaying = false
     timeout = pending = null
     if (!window.isDestroyed()) {
       window.webContents.send('clear-title',finishSound)
@@ -86,6 +87,8 @@ function createOverlay() {
     })
   }
   return { show, hide, destroy,
+    replay(place, mode) { replaying = show(place, mode) },
+    hideAutomatic() { if (!replaying) hide() },
     setTitleWidth: percent => send('title-width',percent),
     setVolume: volume => send('sound-volume',volume),
     previewSound: () => send('preview-sound'),

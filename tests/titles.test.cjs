@@ -141,7 +141,16 @@ const origin = ['NyxSolarSystem','NyxStar','RR_JP_NyxCastra']
 const target = ['StantonSolarSystem','StantonStar','RR_JP_StantonMagnus']
 const fast = { speed_m_s:1282 }
 
-test('jump needs two consecutive valid speeds above 500 and ignores in-tunnel replay', () => {
+test('manual replay uses the deepest named place and tolerates missing locations', () => {
+  const detector = new ArrivalDetector()
+  assert.equal(detector.replayPlace(null),undefined)
+  assert.equal(detector.replayPlace([]),undefined)
+  assert.equal(detector.replayPlace([{id:'unknown',display_name:'  '}]),undefined)
+  const hierarchy = [{id:'A',display_name:'A'},{id:'B',display_name:' '}]
+  assert.equal(detector.replayPlace(hierarchy).id,'A')
+})
+
+test('jump allows in-tunnel replay but automatic arrival still needs two valid speeds above 500', () => {
   const detector = new ArrivalDetector()
   const hierarchy = target.map(id => ({ id, display_name:id }))
   const feed = (at, speed, extra) => detector.next({
@@ -150,7 +159,7 @@ test('jump needs two consecutive valid speeds above 500 and ignores in-tunnel re
   feed(0,0,{hierarchy:origin.map(id => ({id,display_name:id}))})
   assert.equal(feed(10,0),undefined)
   assert.equal(feed(510,0),undefined)
-  assert.equal(detector.replayPlace(hierarchy),undefined)
+  assert.equal(detector.replayPlace(hierarchy).id,target.at(-1))
   assert.equal(feed(550,1282),undefined)
   assert.equal(feed(600,500),undefined)
   assert.equal(feed(650,1200),undefined)

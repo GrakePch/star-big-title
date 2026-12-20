@@ -42,8 +42,9 @@ class ArrivalDetector {
   }
 
   replayPlace(path) {
-    if (this.jump) return
-    return this.atExit(path) ? this.exit.system : path.at(-1)
+    if (!path?.length) return
+    if (this.atExit(path) && clean(this.exit.system.display_name)) return this.exit.system
+    return path.findLast(place => place.display_name?.trim())
   }
 
   trackExit(frame, ids, now) {

@@ -14,7 +14,7 @@ if (!app.isPackaged && !app.commandLine.hasSwitch('user-data-dir')) {
 }
 const icon = path.join(__dirname,'settings','app.ico')
 let win, tray, overlay, prefs, cache, quitting = false
-let unsubscribe, stopKey, detector, latest, generation = 0
+let unsubscribe, stopKey, detector, lastPlace, generation = 0
 let phase = 'idle', error = '', trayLabel
 
 function show() {
@@ -52,7 +52,7 @@ function refresh() {
 
 function clearFlight() {
   stopKey?.()
-  stopKey = latest = detector = null
+  stopKey = lastPlace = detector = null
   overlay?.hide()
 }
 
@@ -66,15 +66,13 @@ function disconnect(reason = '') {
   refresh()
 }
 
-function blocked(sample) {
+function blockAutomaticTitle(sample) {
   return !sample?.hierarchy?.length || sample.menu || sample.game !== 'GAME_STATE_IN_GAME' ||
     sample.quantum === 'QUANTUM_TRAVEL_STATE_TRAVELING' || !!detector?.jump
 }
 
 function repeat() {
-  if (blocked(latest)) return
-  const place = detector.replayPlace(latest.hierarchy)
-  if (place) overlay.show(place, prefs.value.mode)
+  if (lastPlace) overlay.replay(lastPlace, prefs.value.mode)
 }
 
 async function connect(input) {
@@ -112,9 +110,10 @@ async function connect(input) {
         authenticated = true
         refresh()
       }
-      latest = sample
       const place = detector.next(sample, performance.now())
-      if (blocked(sample)) overlay.hide()
+      // Menus and loading screens can temporarily omit the location.
+      lastPlace = detector.replayPlace(sample.hierarchy) ?? lastPlace
+      if (blockAutomaticTitle(sample)) overlay.hideAutomatic()
       else if (place) overlay.show(place, prefs.value.mode)
     },
   })

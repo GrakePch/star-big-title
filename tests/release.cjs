@@ -13,10 +13,12 @@ async function check() {
   const entry = path.join(base,'src/release.cjs')
   const stream = path.join(base,'src/stream.cjs')
   let count = 0, opens = 0, location = 'Orison'
+  let quantum = 2, game = { state:3 }
   const server = await serve(call => {
     opens++
     const timer = setInterval(() => {
-      const sample = frame(++count,['Stanton',location])
+      const sample = frame(++count,location ? ['Stanton',location] : [],quantum)
+      sample.game = game
       if (location === 'Dupree Industrial Manufacturing Facility') {
         sample.actor.state.location.hierarchy.at(-1).id = 'Stanton1_DistributionCentre_DupreeIndustrial_ManufacturingFacility'
       }
@@ -31,6 +33,7 @@ async function check() {
   fs.writeFileSync(path.join(base,'src/replay-key.cjs'),
     'exports.watchReplayKey = fn => { global.replay = fn; return () => { global.replay = null } }')
   fs.writeFileSync(entry,fs.readFileSync(entry,'utf8')
+    .replace('onFrame(sample, first) {','onFrame(sample, first) { global.frameNumber = Number(sample.sequence);')
     .replace('tray = new Tray(icon)','tray = global.testTray = new Tray(icon)')
     .replace('tray.setContextMenu(Menu.buildFromTemplate','tray.setContextMenu(global.testMenu = Menu.buildFromTemplate'))
   const cache = path.join(profile,'telemetry-passphrase.bin')
@@ -60,6 +63,16 @@ async function check() {
       ['adjustVolume','change','connect','disconnect','forget','licenses','listen','previewSound','state'])
   }
   const status = name=>page.locator('#status[data-phase="'+name+'"]').waitFor()
+  const waitFrames = async n => {
+    const target = count + n
+    await app.evaluate(async (_,target) => {
+      for (let i=0;i<100;i++) {
+        if (global.frameNumber >= target) return
+        await new Promise(resolve=>setTimeout(resolve,25))
+      }
+      throw Error('Timed out waiting for mock telemetry')
+    },target)
+  }
   const setting = (key,value) => page.waitForFunction(async ([k,v]) =>
     (await window.settings.state())[k] === v && document.getElementById(k).value === v,[key,value])
   const fontSize = (win,selector) => win.locator(selector).evaluate(el=>parseFloat(getComputedStyle(el).fontSize))
@@ -267,12 +280,45 @@ async function check() {
       assert.ok(Math.abs(width - item.width * limit) < 1,JSON.stringify(item))
     }
     assert.ok(Math.abs(normal[1].size * 98/85 - large[1].size)<.1)
+    // Traveling hides automatic titles, but must not clear a manual replay on the next frame.
+    quantum = 4
+    location = 'Hurston'
+    await waitFrames(14)
+    assert.equal(await overlay.locator('#titles').isVisible(),false)
+    await app.evaluate(()=>global.replay())
+    await overlay.locator('#titles').waitFor({state:'visible'})
+    await waitFrames(5)
+    assert.equal(await overlay.locator('#titles').isVisible(),true)
+    assert.equal(await overlay.textContent('#title'),'HURSTON')
+    // Replay did not consume the pending automatic arrival or its cooldown.
+    const starts = await overlay.evaluate(()=>window.starts.length)
+    quantum = 5
+    await overlay.waitForFunction(n=>window.starts.length === n+1,starts)
+    game = {state:3,menu_open:true}
+    location = 'Lorville'
+    await waitFrames(3)
+    await overlay.locator('#titles').waitFor({state:'hidden'})
+    await app.evaluate(()=>global.replay())
+    await overlay.locator('#titles').waitFor({state:'visible'})
+    assert.equal(await overlay.textContent('#title'),'LORVILLE')
+    game = {state:2}
+    location = null
+    await waitFrames(4)
+    assert.equal(await overlay.locator('#titles').isVisible(),true)
+    await overlay.locator('#titles').waitFor({state:'hidden'})
+    await app.evaluate(()=>global.replay())
+    await overlay.locator('#titles').waitFor({state:'visible'})
+    assert.equal(await overlay.textContent('#title'),'LORVILLE')
     await lang('ui','en')
     assert.equal(await app.evaluate(()=>global.testMenu.items.at(-1).label),'Quit')
     await page.click('#action')
     await status('idle')
+    await overlay.locator('#titles').waitFor({state:'hidden'})
     await page.click('#action')
     await status('connected')
+    await app.evaluate(()=>global.replay())
+    await waitFrames(3)
+    assert.equal(await overlay.locator('#titles').isVisible(),false)
     await page.click('#forget')
     await status('idle')
     assert.ok(!fs.existsSync(cache))
