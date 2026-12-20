@@ -4,10 +4,10 @@ English · [简体中文](README.zh-CN.md)
 
 A cinematic location title overlay for Star Citizen, inspired by Control and powered by the official Telemetry API.
 
-When you arrive somewhere new, the location name fills the center of the screen for three seconds. Choose English, Chinese, or English with Chinese subtitles. You can adjust the sound or turn it off.
+When you arrive somewhere new, the location name appears in the center of the screen for three seconds.
 
 <p align="center">
-  <img src="docs/settings-en.png" width="500" alt="Star Big Title settings showing a bilingual Crusader title and sound at 35%">
+  <img src="docs/microtech.gif" width="640" alt="A ship exits quantum travel at microTech. The English and Chinese location names appear over the cockpit view.">
 </p>
 
 ## Quick start
@@ -16,7 +16,22 @@ When you arrive somewhere new, the location name fills the center of the screen 
 2. In Star Citizen, open **Options → Comms, FOIP, VR &amp; Head Tracking**. Set **Local Services Access** to **Local Only** and **Game Telemetry** to **Yes**.
 3. Click **Game Telemetry Passphrase** to copy it. Paste it into Star Big Title and click **Connect**.
 
-Keep the game in the foreground. Windowed or borderless mode works best. Press **Ctrl + Alt + F8** to replay the current title. Closing Settings leaves the app running in the system tray.
+Keep the game in the foreground. Windowed or borderless mode works best. Closing Settings leaves the app running in the system tray.
+
+Press **Ctrl + Alt + F8** to replay the current location, even during quantum travel, jumps, menus, or loading. If the game stops reporting a location, replay uses the last location known to this connection. Manual replay does not affect the automatic cooldown.
+
+## Settings
+
+Choose English, Chinese, or English with Chinese subtitles. You can preview the title sound, adjust its volume, or turn it off.
+
+- **Max title width** ranges from 20% to 98% of the game window (default 85%). Short names may reach the height limit first. Subtitles scale with the title.
+- **Same-location cooldown** ranges from 0 to 300 seconds in 10-second steps (default 60). At zero, the title can appear each time you leave and return.
+
+Use the reset arrow beside either slider to restore its default.
+
+<p align="center">
+  <img src="docs/settings-en.png" width="500" alt="Star Big Title settings with the bilingual Crusader preview, 85% maximum width and a 60-second cooldown">
+</p>
 
 ## Privacy and licensing
 

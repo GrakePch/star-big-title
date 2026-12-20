@@ -1,5 +1,6 @@
 * text=auto eol=lf
 *.wav binary
 *.png binary
+*.gif binary
 *.webp binary
 sdk/** -text
