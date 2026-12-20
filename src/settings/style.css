@@ -28,7 +28,7 @@ body { margin:0; background:var(--md-sys-color-surface); color:var(--md-sys-colo
   font:14px/1.5 var(--font); user-select:none }
 header { background:#10151c; position:sticky; top:0; z-index:3; display:flex; gap:10px; align-items:center;
   padding:0 18px; height:44px; -webkit-app-region:drag; font-weight:600; letter-spacing:.15px }
-main { max-width:760px; margin:auto; padding:12px 28px 10px; display:grid; gap:12px }
+main { max-width:760px; margin:auto; padding:6px 28px; display:grid; gap:9px }
 .row,h2 { display:flex; align-items:center; gap:12px }
 .row { justify-content:space-between }
 h1,h2,p { margin:0 }
@@ -38,32 +38,38 @@ h1 { font-weight:500; font-size:29px; line-height:1.35; letter-spacing:-.5px }
 #status::before { content:''; width:8px; height:8px; border-radius:50%; background:#8393a1 }
 #status[data-phase=connected]::before { background:#6ddcb9 }
 #status:is([data-phase=waiting],[data-phase=connecting])::before { background:#f2c275 }
-section { padding:19px 22px; border-radius:23px; background:#19212b }
+section { padding:14px 22px; border-radius:23px; background:#19212b }
 h2 { font-size:17px; font-weight:550; line-height:24px }
 svg { width:22px;height:22px;fill:currentColor;flex:none }
 h2 svg { color:var(--md-sys-color-primary) }
 #forget { margin:-8px -9px -8px 0 }
-.controls { margin:18px 0 12px; gap:14px }
+.controls { margin:14px 0 8px; gap:14px }
 #secret { flex:1; min-width:0 }
 #action { min-width:110px }
 .secondary { --md-filled-button-container-color:#2d4155;--md-sys-color-on-primary:#d2e8ff }
 #hint,footer { font-size:13px; color:#afbecf; line-height:20px }
 #hint.warning { color:var(--md-sys-color-error) }
-#mode { margin:14px 0 }
+#mode { margin:11px 0 }
 #sample {
   background:center/cover no-repeat url('crusader.webp');
-  border-radius:13px; display:grid; place-items:center;
-  text-align:center; height:clamp(112px,100vh - 656px,200px); color:white; line-height:1.08 }
-#primary { font-size:clamp(45px,9vh,82px); font-weight:700; letter-spacing:-.044em; font-variation-settings:'GRAD' 170 }
-#secondary { font-size:15px; letter-spacing:.19em; padding-left:.19em; font-weight:700; margin-top:7px }
+  border-radius:13px; display:grid; place-items:center; container-type:size;
+  text-align:center; height:clamp(106px,100vh - 688px,200px); color:white; line-height:1.08 }
+#sample > div { font-size:calc(min(16cqw,52cqh,82px) * var(--scale,1)); white-space:nowrap }
+#primary { display:block; font-weight:700; letter-spacing:-.044em; font-variation-settings:'GRAD' 170 }
+#secondary { font-size:.21em; letter-spacing:.19em; padding-left:.19em; font-weight:700; margin-top:.45em }
 #secondary:empty { display:none }
+.adjustments { display:grid; grid-template-columns:max-content 1fr 5ch max-content;
+  align-items:center; column-gap:12px; margin:8px 0 -6px }
+.adjustments label { font-weight:500 }
+md-slider { min-width:0; --md-slider-inactive-track-color:#43576b }
+output { text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap }
 #ui { width:54%; max-width:270px }
-.language,.sound { padding-block:16px }
+.language,.sound { padding-block:11px }
 .sound h2 { white-space:nowrap }
-#volume { flex:1; min-width:0; margin-left:8px; --md-slider-inactive-track-color:#43576b }
-#level { min-width:4ch; text-align:right; font-variant-numeric:tabular-nums }
+#volume { flex:1; margin-left:8px }
+#level { min-width:4ch }
 #volume[disabled] + #level { color:#8995a2 }
-#previewSound { --md-icon-button-icon-color:var(--md-sys-color-primary); margin-right:-7px }
+.adjustments md-icon-button,#previewSound { --md-icon-button-icon-color:var(--md-sys-color-primary); margin-right:-7px }
 #previewSound svg { width:26px; height:26px }
 footer { padding:0 5px 0 8px; margin-top:-5px }
 footer md-text-button { margin-right:-8px }
@@ -72,9 +78,8 @@ md-dialog p { margin-bottom:14px }
 small { font-size:14px;color:#b5cbe1 }
 pre { white-space:pre-wrap; user-select:text; overflow-wrap:anywhere; font:12px/1.6 var(--font) }
 @media(max-height:775px){
-  main { gap:8px; padding-block:5px }
-  section {padding-block:13px}
-  #mode { margin:11px 0 }
-  #sample {height:clamp(110px,100vh - 600px,170px)}
-  .controls {margin:13px 0 7px}
+  main { gap:7px; padding-block:4px }
+  section,.language,.sound {padding-block:9px}
+  #mode { margin:8px 0 }
+  .controls {margin:10px 0 6px}
 }

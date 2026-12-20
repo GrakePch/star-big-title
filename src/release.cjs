@@ -100,7 +100,7 @@ async function connect(input) {
     },
     onFrame(sample, first) {
       if (first) {
-        detector = new ArrivalDetector()
+        detector = new ArrivalDetector(prefs.value.cooldownSeconds)
         stopKey = watchReplayKey(repeat)
         phase = 'connected'
         if (!authenticated && !reuse) {
@@ -145,6 +145,7 @@ function create() {
   tray.on('click',show)
   tray.on('double-click',show)
   overlay = createOverlay()
+  overlay.setTitleWidth(prefs.value.titleWidth)
   function applySound(volume = prefs.value.volume) {
     overlay.setVolume(prefs.value.sound ? volume / 100 : 0)
   }
@@ -165,6 +166,8 @@ function create() {
     if (!prefs.set(key,value)) error = 'settings'
     else if (error === 'settings') error = ''
     if (key === 'sound' || key === 'volume') applySound()
+    if (key === 'titleWidth') overlay.setTitleWidth(prefs.value.titleWidth)
+    if (key === 'cooldownSeconds' && detector) detector.cooldownSeconds = prefs.value.cooldownSeconds
     refresh()
   })
   handle('connect',connect)

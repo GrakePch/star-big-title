@@ -80,14 +80,15 @@ function createOverlay() {
     ipcMain.removeListener('title-ready', ready)
     if (!window.isDestroyed()) window.destroy()
   }
-  function sound(channel, volume) {
+  function send(channel, value) {
     loaded.then(() => {
-      if (!window.isDestroyed()) window.webContents.send(channel,volume)
+      if (!window.isDestroyed()) window.webContents.send(channel,value)
     })
   }
   return { show, hide, destroy,
-    setVolume: volume => sound('sound-volume',volume),
-    previewSound: () => sound('preview-sound'),
+    setTitleWidth: percent => send('title-width',percent),
+    setVolume: volume => send('sound-volume',volume),
+    previewSound: () => send('preview-sound'),
   }
 }
 module.exports = { createOverlay }

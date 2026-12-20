@@ -20,6 +20,7 @@
 !/src/release.cjs
 !/src/release-preload.cjs
 !/src/preferences.cjs
+!/src/title-options.cjs
 !/src/passphrase.cjs
 !/src/game-window.cjs
 !/src/replay-key.cjs

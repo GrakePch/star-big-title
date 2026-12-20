@@ -15,7 +15,13 @@ async function check() {
   let count = 0, opens = 0, location = 'Orison'
   const server = await serve(call => {
     opens++
-    const timer = setInterval(() => call.write(frame(++count,['Stanton',location])),50)
+    const timer = setInterval(() => {
+      const sample = frame(++count,['Stanton',location])
+      if (location === 'Dupree Industrial Manufacturing Facility') {
+        sample.actor.state.location.hierarchy.at(-1).id = 'Stanton1_DistributionCentre_DupreeIndustrial_ManufacturingFacility'
+      }
+      call.write(sample)
+    },50)
     call.on('cancelled',() => clearInterval(timer))
   })
   // Only the throwaway test copy can see the mock port and test tray handle.
@@ -54,6 +60,9 @@ async function check() {
       ['adjustVolume','change','connect','disconnect','forget','licenses','listen','previewSound','state'])
   }
   const status = name=>page.locator('#status[data-phase="'+name+'"]').waitFor()
+  const setting = (key,value) => page.waitForFunction(async ([k,v]) =>
+    (await window.settings.state())[k] === v && document.getElementById(k).value === v,[key,value])
+  const fontSize = (win,selector) => win.locator(selector).evaluate(el=>parseFloat(getComputedStyle(el).fontSize))
   const lang = async (group,value) => {
     await page.locator('#'+group+' [data-value="'+value+'"]').click()
     await page.waitForFunction(async ([g,v])=>(await window.settings.state())[g]===v,[group,value])
@@ -62,7 +71,13 @@ async function check() {
     await launch()
     const mdi = require('@mdi/js')
     assert.deepEqual(await page.locator('svg[data-icon] path').evaluateAll(paths=>paths.map(p=>p.getAttribute('d'))),
-      [mdi.mdiGamepadVariantOutline,mdi.mdiKeyOutline,mdi.mdiEyeOutline,mdi.mdiEyeOffOutline,mdi.mdiFormatTitle,mdi.mdiVolumeHigh,mdi.mdiPlayCircleOutline,mdi.mdiTranslate])
+      [mdi.mdiGamepadVariantOutline,mdi.mdiKeyOutline,mdi.mdiEyeOutline,mdi.mdiEyeOffOutline,mdi.mdiFormatTitle,
+        mdi.mdiRestore,mdi.mdiRestore,mdi.mdiVolumeHigh,mdi.mdiPlayCircleOutline,mdi.mdiTranslate])
+    const resetButtons = page.locator('.adjustments md-icon-button')
+    const checkResets = async (labels,disabled) => {
+      assert.deepEqual(await resetButtons.evaluateAll(buttons=>buttons.map(b=>[b.title,b.ariaLabel,b.disabled])),
+        labels.map(label=>[label,label,disabled]))
+    }
     await lang('ui','en')
     await lang('mode','en')
     const sample = await page.locator('#sample').evaluate(el=>{
@@ -81,7 +96,39 @@ async function check() {
     await page.mouse.move(5,5)
     await page.waitForTimeout(500)
     await page.screenshot({path:'.agents/settings-en.png',scale:'css'})
+    assert.equal(await page.textContent('#titleWidthValue'),'85%')
+    assert.equal(await page.textContent('#cooldownSecondsValue'),'60 s')
+    await checkResets(['Reset · Max title width (85%)','Reset · Same-location cooldown (60 s)'],true)
+    await page.locator('#cooldownSeconds input').press('ArrowRight')
+    await setting('cooldownSeconds',70)
+    await page.locator('#cooldownSeconds input').press('ArrowLeft')
+    await setting('cooldownSeconds',60)
+    const primary = await fontSize(page,'#primary')
+    const secondary = await fontSize(page,'#secondary')
+    await page.locator('#titleWidth input').press('Home')
+    await setting('titleWidth',20)
+    assert.ok(Math.abs(await fontSize(page,'#primary') * 85/20 - primary) < .01)
+    assert.ok(Math.abs(await fontSize(page,'#secondary') * 85/20 - secondary) < .01)
+    await page.locator('#cooldownSeconds input').press('End')
+    await setting('cooldownSeconds',300)
+    await page.click('#cooldownSecondsReset')
+    await setting('cooldownSeconds',60)
+    assert.equal(await page.textContent('#titleWidthValue'),'20%')
+    await page.locator('#cooldownSeconds input').press('Home')
+    await setting('cooldownSeconds',0)
+    await page.click('#titleWidthReset')
+    await setting('titleWidth',85)
+    assert.equal(await page.textContent('#cooldownSecondsValue'),'0 s')
     await lang('ui','zh')
+    await page.evaluate(()=>window.settings.change('titleWidth',75))
+    await page.evaluate(()=>window.settings.change('cooldownSeconds',30))
+    await setting('cooldownSeconds',30)
+    await checkResets(['恢复默认 · 标题最大宽度 (85%)','恢复默认 · 同一地点冷却时间 (60 秒)'],false)
+    await page.mouse.move(5,5)
+    await page.screenshot({path:'.agents/settings-adjusted-zh.png',scale:'css',animations:'disabled'})
+    await page.click('#titleWidthReset')
+    await page.click('#cooldownSecondsReset')
+    await setting('cooldownSeconds',60)
     await lang('mode','zh')
     assert.equal(await page.textContent('#primary'),'十字军')
     assert.equal(await page.textContent('#secondary'),'')
@@ -89,6 +136,10 @@ async function check() {
     await page.waitForTimeout(500)
     await page.screenshot({path:'.agents/settings-zh.png',scale:'css'})
     assert.equal(await page.evaluate(()=>document.documentElement.scrollHeight <= innerHeight),true)
+    await page.locator('#titleWidth input').press('Home')
+    await setting('titleWidth',20)
+    await page.locator('#cooldownSeconds input').press('Home')
+    await setting('cooldownSeconds',0)
     assert.equal(await page.locator('#level').textContent(),'35%')
     await page.click('#previewSound')
     await overlay.waitForFunction(()=>document.querySelector('audio').currentTime > .05)
@@ -123,7 +174,7 @@ async function check() {
     await page.locator('#forget').waitFor()
     assert.equal(await page.locator('#secret input').inputValue(),'')
     assert.ok(!fs.readFileSync(cache).includes(pass))
-    assert.deepEqual(JSON.parse(fs.readFileSync(settings)),{mode:'zh',ui:'zh',sound:false,volume:36})
+    assert.deepEqual(JSON.parse(fs.readFileSync(settings)),{mode:'zh',ui:'zh',sound:false,volume:36,titleWidth:20,cooldownSeconds:0})
     const n = count
     await app.evaluate(({BrowserWindow})=>BrowserWindow.getAllWindows().find(w=>w.isFocusable()).close())
     await new Promise(resolve=>setTimeout(resolve,350))
@@ -142,8 +193,24 @@ async function check() {
     assert.equal(await page.textContent('#primary'),'十字军')
     assert.equal(await page.locator('#sound').evaluate(el=>el.selected),false)
     assert.equal(await page.textContent('#level'),'36%')
+    assert.equal(await page.textContent('#titleWidthValue'),'20%')
+    assert.equal(await page.textContent('#cooldownSecondsValue'),'0 秒')
     await app.evaluate(()=>{global.foreground=true;global.replay()})
     await overlay.locator('#titles').waitFor({state:'visible'})
+    // ORISON reaches the height cap before the width cap in a 16:9 window.
+    const checkShortTitle = async percent => {
+      const box = await overlay.locator('#title').evaluate(el=>{
+        const rect = el.getBoundingClientRect()
+        return { width:rect.width/innerWidth, height:rect.height/innerHeight }
+      })
+      assert.ok(box.width < percent/100)
+      assert.ok(Math.abs(box.height - .35 * percent/85) < .005,JSON.stringify(box))
+    }
+    await checkShortTitle(20)
+    await page.click('#titleWidthReset')
+    await setting('titleWidth',85)
+    await overlay.waitForFunction(()=>document.querySelector('#title').offsetWidth > innerWidth * .5)
+    await checkShortTitle(85)
     assert.deepEqual(await overlay.evaluate(()=>window.starts),[])
     await page.click('#sound')
     await overlay.waitForFunction(()=>document.querySelector('audio').volume === .36)
@@ -166,7 +233,40 @@ async function check() {
     await app.evaluate(()=>global.replay())
     await overlay.waitForFunction(()=>window.starts.length === 2)
     assert.deepEqual(await overlay.evaluate(()=>window.starts),[true,true])
+    location = 'Orison'
+    await overlay.waitForFunction(()=>document.querySelector('#title').textContent === 'ORISON')
+    location = 'Crusader'
+    await overlay.waitForFunction(()=>document.querySelector('#title').textContent === 'CRUSADER')
+    await page.click('#cooldownSecondsReset')
+    await setting('cooldownSeconds',60)
+    location = 'Daymar'
+    await overlay.waitForFunction(()=>document.querySelector('#title').textContent === 'DAYMAR')
+    location = 'Crusader'
+    await overlay.locator('#titles').waitFor({state:'hidden'})
+    assert.equal(await overlay.textContent('#title'),'DAYMAR')
     await lang('mode','both')
+    await page.locator('#titleWidth input').press('End')
+    await setting('titleWidth',98)
+    location = 'Dupree Industrial Manufacturing Facility'
+    await overlay.locator('#subtitle').waitFor({state:'visible'})
+    assert.equal(await overlay.textContent('#subtitle'),'杜普里工业制造设施')
+    const sizes = () => overlay.evaluate(() => ['title','subtitle'].map(id => {
+      const el = document.getElementById(id)
+      const rect = el.getBoundingClientRect()
+      return { left:rect.left, right:rect.right, width:innerWidth, size:parseFloat(getComputedStyle(el).fontSize) }
+    }))
+    const large = await sizes()
+    await overlay.screenshot({path:'.agents/long-title-max.png',scale:'css',omitBackground:true})
+    assert.ok(large.every(item=>item.left >= 0 && item.right <= item.width),JSON.stringify(large))
+    await page.click('#titleWidthReset')
+    await setting('titleWidth',85)
+    await overlay.waitForFunction(size=>parseFloat(getComputedStyle(document.querySelector('#title')).fontSize)<size,large[0].size)
+    const normal = await sizes()
+    for (const [item,limit] of [[large[0],.98],[normal[0],.85]]) {
+      const width = item.right - item.left
+      assert.ok(Math.abs(width - item.width * limit) < 1,JSON.stringify(item))
+    }
+    assert.ok(Math.abs(normal[1].size * 98/85 - large[1].size)<.1)
     await lang('ui','en')
     assert.equal(await app.evaluate(()=>global.testMenu.items.at(-1).label),'Quit')
     await page.click('#action')
@@ -176,7 +276,7 @@ async function check() {
     await page.click('#forget')
     await status('idle')
     assert.ok(!fs.existsSync(cache))
-    assert.deepEqual(JSON.parse(fs.readFileSync(settings)),{mode:'both',ui:'en',sound:true,volume:36})
+    assert.deepEqual(JSON.parse(fs.readFileSync(settings)),{mode:'both',ui:'en',sound:true,volume:36,titleWidth:85,cooldownSeconds:60})
     for (const folder of [base,profile]) assert.ok(!fs.existsSync(path.join(folder,'recordings')))
     assert.deepEqual(errors,[])
     const exit = app.waitForEvent('close',{timeout:6000})

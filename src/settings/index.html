@@ -39,6 +39,16 @@
       <div id="sample" aria-live="polite">
         <div><strong id="primary"></strong><div id="secondary" lang="zh-CN"></div></div>
       </div>
+      <div class="adjustments">
+        <label for="titleWidth" data-text="titleWidth"></label>
+        <md-slider id="titleWidth"></md-slider>
+        <output for="titleWidth" id="titleWidthValue"></output>
+        <md-icon-button id="titleWidthReset"><svg data-icon="reset"></svg></md-icon-button>
+        <label for="cooldownSeconds" data-text="cooldownSeconds"></label>
+        <md-slider id="cooldownSeconds"></md-slider>
+        <output for="cooldownSeconds" id="cooldownSecondsValue"></output>
+        <md-icon-button id="cooldownSecondsReset"><svg data-icon="reset"></svg></md-icon-button>
+      </div>
     </section>
     <section class="row sound">
       <h2><svg data-icon="sound"></svg><label for="sound" data-text="sound"></label></h2>

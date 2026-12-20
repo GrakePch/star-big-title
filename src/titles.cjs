@@ -1,4 +1,5 @@
 const locations = require('./data/locations.json')
+const titleOptions = require('./title-options.cjs')
 const STABLE_MS = 500
 const EXIT_TIMEOUT_MS = 30000
 const EXIT_SPEED = 500
@@ -22,12 +23,13 @@ function titleText(place, language = 'both') {
 }
 
 class ArrivalDetector {
-  constructor() {
+  constructor(cooldownSeconds = titleOptions.cooldownSeconds.default) {
+    this.cooldownSeconds = cooldownSeconds
     this.recent = new Map()
   }
 
   announce(place, now) {
-    if (now - (this.recent.get(place.id) ?? -Infinity) < 60000) return
+    if (now - (this.recent.get(place.id) ?? -Infinity) < this.cooldownSeconds * 1000) return
     this.recent.set(place.id, now)
     return place
   }

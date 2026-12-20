@@ -3,6 +3,8 @@ const title = document.querySelector('#title')
 const subtitle = document.querySelector('#subtitle')
 const arrival = document.querySelector('#arrival')
 let active
+const originalWidth = 85
+let titleWidth = originalWidth
 
 // One preloaded voice for both settings preview and location changes.
 arrival.volume = 0
@@ -23,16 +25,26 @@ function fit(element, maxWidth, maxHeight) {
   if (!element.textContent) return
   element.style.fontSize = '100px'
   const scale = Math.min(maxWidth / element.offsetWidth, maxHeight / element.offsetHeight)
-  element.style.fontSize = (100 * scale) + 'px'
+  const size = 100 * scale
+  element.style.fontSize = size + 'px'
+  // Variable font metrics at small sizes can be wider than the 100px estimate.
+  const width = element.getBoundingClientRect().width
+  if (width > maxWidth) element.style.fontSize = (size * maxWidth / width) + 'px'
 }
 
 function layout() {
   if (container.hidden) return
-  fit(title, innerWidth * .85, innerHeight * .35)
-  fit(subtitle, innerWidth * .78, innerHeight * .055)
+  const ratio = titleWidth / originalWidth
+  fit(title, innerWidth * titleWidth / 100, innerHeight * .35 * ratio)
+  fit(subtitle, innerWidth * .78 * ratio, innerHeight * .055 * ratio)
+  subtitle.style.marginTop = (1.85 * ratio) + 'vh'
 }
 
 window.addEventListener('resize', layout)
+window.titles.onTitleWidth(percent => {
+  titleWidth = percent
+  layout()
+})
 window.titles.onClear(finishSound => {
   active = null
   container.hidden = true

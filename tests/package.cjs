@@ -19,7 +19,7 @@ const inputs = require('../build/windows.cjs').files.filter(pattern=>pattern.sta
 for (const file of files.filter(p=>p.startsWith('/src/') && p.includes('.'))) {
   assert.ok(inputs.some(pattern=>path.posix.matchesGlob(file.slice(1),pattern)),file)
 }
-for (const path of ['src/settings/bundle.js','src/overlay.html','src/release.cjs',
+for (const path of ['src/settings/bundle.js','src/overlay.html','src/release.cjs','src/title-options.cjs',
   'src/settings/LICENSES.txt','sdk/LICENSE','sdk/NOTICE','src/data/locations.json','src/stream.cjs']) {
   assert.ok(files.includes('/'+path),path)
 }

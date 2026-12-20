@@ -2,8 +2,7 @@ const test = require('node:test')
 const assert = require('node:assert/strict')
 const { ArrivalDetector, titleText } = require('../src/titles.cjs')
 
-const sequence = () => {
-  const detector = new ArrivalDetector()
+const sequence = (detector = new ArrivalDetector()) => {
   return (at, names, extra) => detector.next({
     game:'GAME_STATE_IN_GAME', sequence:String(at),
     hierarchy:names.map(id => ({ id, display_name:id })), ...extra,
@@ -85,6 +84,28 @@ test('cooldown is per ID, expires at 60s and never fires on a stationary frame',
   assert.equal(arrive(62000,'C'),'C')
   assert.equal(arrive(63000,'B'),'B')
   assert.equal(feed(123000,['B']),undefined)
+})
+
+test('cooldown changes preserve recent arrivals and zero only affects re-entry', () => {
+  const detector = new ArrivalDetector(3)
+  const feed = sequence(detector)
+  function arrive(at,id) {
+    assert.equal(feed(at-500,[id]),undefined)
+    return feed(at,[id])
+  }
+  feed(0,['A'])
+  assert.equal(arrive(1000,'B'),'B')
+  assert.equal(arrive(1700,'C'),'C')
+  assert.equal(arrive(2400,'B'),undefined)
+  assert.equal(arrive(3200,'D'),'D')
+  assert.equal(arrive(4000,'B'),'B')
+  detector.cooldownSeconds = 0
+  assert.equal(feed(4100,['B']),undefined)
+  assert.equal(arrive(5000,'D'),'D')
+  assert.equal(arrive(6000,'B'),'B')
+  detector.cooldownSeconds = 120
+  assert.equal(arrive(67000,'D'),undefined)
+  assert.equal(arrive(68000,'B'),undefined)
 })
 
 test('require continuous valid hierarchy for 500 ms but no sequence change', () => {

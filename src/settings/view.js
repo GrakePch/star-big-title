@@ -8,12 +8,13 @@ import '@material/web/dialog/dialog.js'
 import '@material/web/switch/switch.js'
 import '@material/web/slider/slider.js'
 import { Stanton2 as crusader } from '../data/locations.json'
-import { mdiGamepadVariantOutline, mdiKeyOutline, mdiEyeOutline, mdiEyeOffOutline, mdiFormatTitle, mdiTranslate, mdiVolumeHigh, mdiPlayCircleOutline } from '@mdi/js'
+import titleOptions from '../title-options.cjs'
+import { mdiGamepadVariantOutline, mdiKeyOutline, mdiEyeOutline, mdiEyeOffOutline, mdiFormatTitle, mdiRestore, mdiTranslate, mdiVolumeHigh, mdiPlayCircleOutline } from '@mdi/js'
 
 const icons = {
   game:mdiGamepadVariantOutline, key:mdiKeyOutline, show:mdiEyeOutline,
   hide:mdiEyeOffOutline, title:mdiFormatTitle, language:mdiTranslate,
-  sound:mdiVolumeHigh, play:mdiPlayCircleOutline,
+  reset:mdiRestore, sound:mdiVolumeHigh, play:mdiPlayCircleOutline,
 }
 for (const svg of document.querySelectorAll('svg[data-icon]')) {
   const path = document.createElementNS(svg.namespaceURI,'path')
@@ -27,6 +28,7 @@ const strings = {
   en:{
     settings:'Settings', connection:'Game connection', titleLang:'Location titles', uiLang:'App language',
     modes:['English','Chinese','English + Chinese'], preview:'Title preview',
+    titleWidth:'Max title width', cooldownSeconds:'Same-location cooldown', seconds:' s', reset:'Reset',
     sound:'Title sound', volume:'Volume', previewSound:'Preview sound',
     tray:'Closing this window keeps the app in the system tray.', about:'About',
     idle:'Disconnected', connecting:'Connecting', waiting:'Waiting for game', connected:'Connected',
@@ -46,14 +48,15 @@ const strings = {
     forgetError:'Could not delete the saved passphrase. Check folder permissions.',
     settingsError:'Could not save this setting. Check folder permissions.',
     help:'In Star Citizen, open Options → Comms, FOIP, VR & Head Tracking. Set Local Services Access to Local Only and Game Telemetry to Yes. Click Game Telemetry Passphrase and paste it here. Titles appear when the game is in the foreground. Use windowed or borderless mode.',
-    privacy:'The app reads local game telemetry to show titles. It keeps no flight history and uploads no data. After a successful connection, your passphrase is encrypted on this PC for automatic reconnection. Choose “Forget passphrase” to remove it. Language and sound settings stay on this PC.',
+    privacy:'The app reads local game telemetry to show titles. It keeps no flight history and uploads no data. After a successful connection, your passphrase is encrypted on this PC for automatic reconnection. Choose “Forget passphrase” to remove it. All settings stay on this PC.',
     credits:'Independent, unofficial tool. Neither endorsed nor supported by RSI or Cloud Imperium Games. Chinese location names come from TheWanderingCitizen/SCCL via 42KIT. Locations without a matching translation use the in-game name.',
     scope:'Original code and sound are MIT licensed. Community Chinese translations use CC BY-NC-SA 4.0. The SDK, game content and other third-party materials have separate terms.',
     contact:'Support and privacy', licenses:'Licenses and notices', done:'Done',
   },
   zh:{
-    settings:'设置', connection:'游戏连接', titleLang:'地点标题语言', uiLang:'界面语言',
+    settings:'设置', connection:'游戏连接', titleLang:'地点标题', uiLang:'界面语言',
     modes:['英文','中文','英文 + 中文副标题'], preview:'标题预览',
+    titleWidth:'标题最大宽度', cooldownSeconds:'同一地点冷却时间', seconds:' 秒', reset:'恢复默认',
     sound:'标题音效', volume:'音量', previewSound:'试听音效',
     tray:'关闭窗口后，应用将在系统托盘中继续运行。', about:'关于',
     idle:'未连接', connecting:'连接中', waiting:'等待游戏', connected:'已连接',
@@ -73,7 +76,7 @@ const strings = {
     forgetError:'无法清除已保存的口令，请检查文件夹权限。',
     settingsError:'无法保存设置，请检查文件夹权限。',
     help:'打开游戏设置 → Comms, FOIP, VR & Head Tracking，将 Local Services Access 设为 Local Only，Game Telemetry 设为 Yes。点击 Game Telemetry Passphrase 后在此粘贴。游戏处于前台时才会显示标题，建议使用窗口或无边框模式。',
-    privacy:'应用只在本机读取游戏遥测，用于显示地点标题。不保存飞行记录，不上传数据。连接成功后，口令会加密保存在本机，下次启动自动重连。可通过“清除口令”删除。语言和音效设置保留在本机。',
+    privacy:'应用只在本机读取游戏遥测，用于显示地点标题。不保存飞行记录，不上传数据。连接成功后，口令会加密保存在本机，下次启动自动重连。可通过“清除口令”删除。所有设置均保留在本机。',
     credits:'独立非官方工具，未获 RSI 或 Cloud Imperium Games 背书或支持。中文地名来自星际公民汉化组的 TheWanderingCitizen/SCCL 仓库，经 42KIT 获取。未匹配时显示游戏原名。',
     scope:'原创代码和音效采用 MIT 许可。社区中文译文采用 CC BY-NC-SA 4.0 许可。SDK、游戏内容及其他第三方材料适用各自条款。',
     contact:'技术支持与隐私咨询', licenses:'许可与声明', done:'完成',
@@ -82,13 +85,32 @@ const strings = {
 const $ = id => document.getElementById(id)
 const api = window.settings
 let current
+function updateAdjustment(key,t) {
+  const slider = $(key)
+  const unit = key === 'titleWidth' ? '%' : t.seconds
+  const initial = titleOptions[key].default
+  $(key+'Value').value = slider.ariaValueText = slider.value + unit
+  const reset = $(key+'Reset')
+  reset.disabled = slider.value === initial
+  reset.ariaLabel = reset.title = t.reset + ' · ' + t[key] + ' (' + initial + unit + ')'
+  if (key === 'titleWidth') $('sample').style.setProperty('--scale',slider.value / titleOptions.titleWidth.default)
+}
+for (const [key,option] of Object.entries(titleOptions)) {
+  const slider = $(key)
+  slider.min = option.min
+  slider.max = option.max
+  slider.step = option.step
+  slider.addEventListener('input',() => updateAdjustment(key,strings[current.ui]))
+  slider.addEventListener('change',() => api.change(key,slider.value))
+  $(key+'Reset').onclick = () => api.change(key,option.default)
+}
 function updateLevel() {
   const volume = $('volume').value
   $('level').value = volume + '%'
   $('previewSound').disabled = !current.sound || !volume
 }
 function render(state) {
-  const syncVolume = current?.volume !== state.volume || state.error === 'settings'
+  const previous = current
   current = state
   const { mode, ui, phase, error, saved } = state
   const t = strings[ui]
@@ -119,11 +141,16 @@ function render(state) {
     })
   }
   $('sample').ariaLabel = t.preview
+  for (const key of Object.keys(titleOptions)) {
+    $(key).ariaLabel = t[key]
+    if (previous?.[key] !== state[key] || error === 'settings') $(key).value = state[key]
+    updateAdjustment(key,t)
+  }
   $('sound').ariaLabel = t.sound
   $('sound').selected = state.sound
   $('volume').ariaLabel = t.volume
   $('volume').disabled = !state.sound
-  if (syncVolume) $('volume').value = state.volume
+  if (previous?.volume !== state.volume || error === 'settings') $('volume').value = state.volume
   $('previewSound').ariaLabel = $('previewSound').title = t.previewSound
   updateLevel()
   $('primary').textContent = mode === 'zh' ? crusader.zh : crusader.en.toUpperCase()
