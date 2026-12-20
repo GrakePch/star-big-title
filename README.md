@@ -33,6 +33,14 @@ Use the reset arrow beside either slider to restore its default.
   <img src="docs/settings-en.png" width="500" alt="Star Big Title settings with the bilingual Crusader preview, 85% maximum width and a 60-second cooldown">
 </p>
 
+### Zoom on quantum exit
+
+Turn on **Zoom on quantum exit** to see the title grow as you approach your destination, as shown here at Crusader. This setting is off by default. If the game doesn't report a target and an ETA in time, the title appears normally on arrival.
+
+<p align="center">
+  <img src="docs/quantum-zoom.gif" width="640" alt="The CRUSADER title grows from the center of the cockpit view as the ship exits quantum travel.">
+</p>
+
 ## Privacy and licensing
 
 Telemetry stays on your PC. The app saves no flight history. It encrypts your passphrase locally for automatic reconnection. Select **Forget passphrase** to remove it.
