@@ -27,8 +27,12 @@ class ArrivalDetector {
     this.recent = new Map()
   }
 
+  coolingDown(id, now) {
+    return now - (this.recent.get(id) ?? -Infinity) < this.cooldownSeconds * 1000
+  }
+
   announce(place, now) {
-    if (now - (this.recent.get(place.id) ?? -Infinity) < this.cooldownSeconds * 1000) return
+    if (this.coolingDown(place.id, now)) return
     this.recent.set(place.id, now)
     return place
   }

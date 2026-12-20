@@ -29,6 +29,7 @@
 !/src/stream.cjs
 !/src/telemetry.cjs
 !/src/titles.cjs
+!/src/quantum-zoom.cjs
 !/src/overlay.cjs
 !/src/overlay-preload.cjs
 !/src/overlay.html

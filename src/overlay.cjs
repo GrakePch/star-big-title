@@ -22,7 +22,7 @@ function createOverlay() {
   const loaded = window.loadFile(path.join(__dirname, 'overlay.html')).then(() => {
     if (!window.isDestroyed()) window.showInactive()
   })
-  let id = 0, checking, timeout, live = false, replaying = false
+  let id = 0, checking, timeout, live = false, replaying = false, zooming = false
 
   function hide(finishSound = false) {
     if (!live && !timeout && !pending) return
@@ -31,6 +31,7 @@ function createOverlay() {
     clearTimeout(timeout)
     live = false
     replaying = false
+    zooming = false
     timeout = pending = null
     if (!window.isDestroyed()) {
       window.webContents.send('clear-title',finishSound)
@@ -55,12 +56,13 @@ function createOverlay() {
     if (window.isDestroyed() || event.sender !== window.webContents || pending !== token) return
     pending = null
     if (live && !follow()) return
-    if (live) checking = setInterval(follow, 100)
+    if (live && !zooming) checking = setInterval(follow, 100)
+    clearTimeout(timeout)
     timeout = setTimeout(() => hide(true), 3000)
   }
   ipcMain.on('title-ready', ready)
 
-  function show(place, mode, previewBounds) {
+  function show(place, mode, previewBounds, zoomMs) {
     hide()
     if (mode === 'off') return false
     live = !previewBounds
@@ -68,9 +70,15 @@ function createOverlay() {
     else if (!follow()) return false
     const token = ++id
     pending = token
+    if (zoomMs !== undefined) {
+      zooming = true
+      checking = setInterval(follow, 100)
+      // A frozen game can outlast the ramp. The stream watchdog clears
+      // the overlay on disconnect, and ready() starts the hold timer.
+    }
     loaded.then(() => {
       if (token === id && !window.isDestroyed()) {
-        window.webContents.send('title', { ...titleText(place, mode), id:token })
+        window.webContents.send('title', { ...titleText(place, mode), id:token, zoomMs })
       }
     })
     return true
@@ -87,6 +95,11 @@ function createOverlay() {
     })
   }
   return { show, hide, destroy,
+    startZoom(place, mode, ms) { return !replaying && show(place,mode,null,ms) },
+    syncZoom(ms) {
+      if (zooming && pending) window.webContents.send('zoom-time',pending,ms)
+      return zooming
+    },
     replay(place, mode) { replaying = show(place, mode) },
     hideAutomatic() { if (!replaying) hide() },
     setTitleWidth: percent => send('title-width',percent),

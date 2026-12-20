@@ -6,6 +6,7 @@ const valid = {
   mode: v => ['en','zh','both'].includes(v),
   ui: v => ['en','zh'].includes(v),
   sound: v => typeof v === 'boolean',
+  quantumZoom: v => typeof v === 'boolean',
   volume: v => Number.isInteger(v) && v >= 0 && v <= 100,
 }
 for (const [key,{min,max,step}] of Object.entries(titleOptions)) {
@@ -14,7 +15,7 @@ for (const [key,{min,max,step}] of Object.entries(titleOptions)) {
 
 function preferences(folder, locale) {
   const file = path.join(folder,'settings.json')
-  const value = { mode:'both', ui:/^zh\b/i.test(locale) ? 'zh' : 'en', sound:true, volume:35 }
+  const value = { mode:'both', ui:/^zh\b/i.test(locale) ? 'zh' : 'en', sound:true, volume:35, quantumZoom:false }
   for (const [key,option] of Object.entries(titleOptions)) value[key] = option.default
   try {
     const saved = JSON.parse(fs.readFileSync(file, 'utf8'))

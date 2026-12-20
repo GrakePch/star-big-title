@@ -30,7 +30,13 @@
       <p id="hint" aria-live="polite"></p>
     </section>
     <section>
-      <h2><svg data-icon="title"></svg><span data-text="titleLang"></span></h2>
+      <div class="row">
+        <h2><svg data-icon="title"></svg><span data-text="titleLang"></span></h2>
+        <div class="row zoom">
+          <label for="quantumZoom" data-text="quantumZoom"></label>
+          <md-switch id="quantumZoom"></md-switch>
+        </div>
+      </div>
       <md-outlined-segmented-button-set id="mode">
         <md-outlined-segmented-button data-value="en"></md-outlined-segmented-button>
         <md-outlined-segmented-button data-value="zh"></md-outlined-segmented-button>

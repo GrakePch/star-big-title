@@ -29,6 +29,7 @@ const strings = {
     settings:'Settings', connection:'Game connection', titleLang:'Location titles', uiLang:'App language',
     modes:['English','Chinese','English + Chinese'], preview:'Title preview',
     titleWidth:'Max title width', cooldownSeconds:'Same-location cooldown', seconds:' s', reset:'Reset',
+    quantumZoom:'Zoom on quantum exit',
     sound:'Title sound', volume:'Volume', previewSound:'Preview sound',
     tray:'Closing this window keeps the app in the system tray.', about:'About',
     idle:'Disconnected', connecting:'Connecting', waiting:'Waiting for game', connected:'Connected',
@@ -57,6 +58,7 @@ const strings = {
     settings:'设置', connection:'游戏连接', titleLang:'地点标题', uiLang:'界面语言',
     modes:['英文','中文','英文 + 中文副标题'], preview:'标题预览',
     titleWidth:'标题最大宽度', cooldownSeconds:'同一地点冷却时间', seconds:' 秒', reset:'恢复默认',
+    quantumZoom:'量子退出同步缩放',
     sound:'标题音效', volume:'音量', previewSound:'试听音效',
     tray:'关闭窗口后，应用将在系统托盘中继续运行。', about:'关于',
     idle:'未连接', connecting:'连接中', waiting:'等待游戏', connected:'已连接',
@@ -146,8 +148,10 @@ function render(state) {
     if (previous?.[key] !== state[key] || error === 'settings') $(key).value = state[key]
     updateAdjustment(key,t)
   }
-  $('sound').ariaLabel = t.sound
-  $('sound').selected = state.sound
+  for (const key of ['sound','quantumZoom']) {
+    $(key).ariaLabel = t[key]
+    $(key).selected = state[key]
+  }
   $('volume').ariaLabel = t.volume
   $('volume').disabled = !state.sound
   if (previous?.volume !== state.volume || error === 'settings') $('volume').value = state.volume
@@ -157,7 +161,9 @@ function render(state) {
   $('secondary').textContent = mode === 'both' ? crusader.zh : ''
   document.querySelector('main').hidden = false
 }
-$('sound').addEventListener('change', () => api.change('sound',$('sound').selected))
+for (const key of ['sound','quantumZoom']) {
+  $(key).addEventListener('change', () => api.change(key,$(key).selected))
+}
 // Let an active preview follow the drag, then persist once on commit.
 $('volume').addEventListener('input',() => {
   updateLevel()

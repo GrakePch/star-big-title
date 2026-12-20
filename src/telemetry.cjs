@@ -17,13 +17,17 @@ function project(raw) {
   const actor = raw.actor?.state
   const loc = actor?.location
   const ship = raw.vehicle?.state
+  const qt = ship?.quantum_travel
   return {
     sequence: raw.header?.sequence ?? null,
+    game_time_unix_ms: raw.header?.game_time_unix_ms ?? null,
     game: raw.game?.state ?? null, menu: raw.game?.menu_open ?? null,
     availability: !raw.actor ? 'NO_ACTOR' : !actor ? 'NO_STATE' : !loc ? 'NO_LOCATION'
       : loc.hierarchy.length ? 'KNOWN' : 'EMPTY',
     hierarchy: loc?.hierarchy.map(place) ?? null,
-    quantum: ship?.quantum_travel?.state ?? null,
+    quantum: qt?.state ?? null,
+    destination: place(qt?.destination),
+    eta_s: qt?.eta_seconds ?? null,
     speed_m_s: ship?.flight?.instruments?.speed ?? null,
     game_events: raw.events?.events.map(event => event.type) ?? [],
   }

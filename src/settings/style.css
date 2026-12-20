@@ -43,6 +43,7 @@ h2 { font-size:17px; font-weight:550; line-height:24px }
 svg { width:22px;height:22px;fill:currentColor;flex:none }
 h2 svg { color:var(--md-sys-color-primary) }
 #forget { margin:-8px -9px -8px 0 }
+.zoom { margin:-8px 0; font-weight:500 }
 .controls { margin:14px 0 8px; gap:14px }
 #secret { flex:1; min-width:0 }
 #action { min-width:110px }

@@ -13,11 +13,19 @@ async function check() {
   const entry = path.join(base,'src/release.cjs')
   const stream = path.join(base,'src/stream.cjs')
   let count = 0, opens = 0, location = 'Orison'
-  let quantum = 2, game = { state:3 }
+  let quantum = 2, game = { state:3 }, remainingMs
   const server = await serve(call => {
     opens++
     const timer = setInterval(() => {
       const sample = frame(++count,location ? ['Stanton',location] : [],quantum)
+      if (remainingMs != null) {
+        sample.header.game_time_unix_ms = String(1800000600000-remainingMs)
+        const drive = sample.vehicle.state.quantum_travel
+        drive.destination = {id:'Stanton4',display_name:'microTech'}
+        if (remainingMs > 50) drive.eta_seconds = remainingMs/1000
+        else delete drive.eta_seconds
+        if (location === 'microTech') sample.actor.state.location.hierarchy.at(-1).id = 'Stanton4'
+      }
       sample.game = game
       if (location === 'Dupree Industrial Manufacturing Facility') {
         sample.actor.state.location.hierarchy.at(-1).id = 'Stanton1_DistributionCentre_DupreeIndustrial_ManufacturingFacility'
@@ -109,6 +117,9 @@ async function check() {
     await page.mouse.move(5,5)
     await page.waitForTimeout(500)
     await page.screenshot({path:'.agents/settings-en.png',scale:'css'})
+    const zoomSwitch = page.locator('#quantumZoom')
+    assert.equal(await zoomSwitch.evaluate(el=>el.selected),false)
+    assert.equal(await zoomSwitch.evaluate(el=>el.ariaLabel),'Zoom on quantum exit')
     assert.equal(await page.textContent('#titleWidthValue'),'85%')
     assert.equal(await page.textContent('#cooldownSecondsValue'),'60 s')
     await checkResets(['Reset · Max title width (85%)','Reset · Same-location cooldown (60 s)'],true)
@@ -149,6 +160,9 @@ async function check() {
     await page.waitForTimeout(500)
     await page.screenshot({path:'.agents/settings-zh.png',scale:'css'})
     assert.equal(await page.evaluate(()=>document.documentElement.scrollHeight <= innerHeight),true)
+    assert.equal(await zoomSwitch.evaluate(el=>el.ariaLabel),'量子退出同步缩放')
+    await zoomSwitch.click()
+    await page.waitForFunction(async ()=>(await window.settings.state()).quantumZoom)
     await page.locator('#titleWidth input').press('Home')
     await setting('titleWidth',20)
     await page.locator('#cooldownSeconds input').press('Home')
@@ -187,7 +201,7 @@ async function check() {
     await page.locator('#forget').waitFor()
     assert.equal(await page.locator('#secret input').inputValue(),'')
     assert.ok(!fs.readFileSync(cache).includes(pass))
-    assert.deepEqual(JSON.parse(fs.readFileSync(settings)),{mode:'zh',ui:'zh',sound:false,volume:36,titleWidth:20,cooldownSeconds:0})
+    assert.deepEqual(JSON.parse(fs.readFileSync(settings)),{mode:'zh',ui:'zh',sound:false,volume:36,quantumZoom:true,titleWidth:20,cooldownSeconds:0})
     const n = count
     await app.evaluate(({BrowserWindow})=>BrowserWindow.getAllWindows().find(w=>w.isFocusable()).close())
     await new Promise(resolve=>setTimeout(resolve,350))
@@ -208,6 +222,9 @@ async function check() {
     assert.equal(await page.textContent('#level'),'36%')
     assert.equal(await page.textContent('#titleWidthValue'),'20%')
     assert.equal(await page.textContent('#cooldownSecondsValue'),'0 秒')
+    assert.equal(await page.locator('#quantumZoom').evaluate(el=>el.selected),true)
+    await page.click('#quantumZoom')
+    await page.waitForFunction(async ()=>!(await window.settings.state()).quantumZoom)
     await app.evaluate(()=>{global.foreground=true;global.replay()})
     await overlay.locator('#titles').waitFor({state:'visible'})
     // ORISON reaches the height cap before the width cap in a 16:9 window.
@@ -294,6 +311,45 @@ async function check() {
     const starts = await overlay.evaluate(()=>window.starts.length)
     quantum = 5
     await overlay.waitForFunction(n=>window.starts.length === n+1,starts)
+    await page.click('#quantumZoom')
+    await page.waitForFunction(async ()=>(await window.settings.state()).quantumZoom)
+    quantum = 4
+    remainingMs = 1800
+    await overlay.waitForFunction(()=>document.querySelector('#titles').style.transform.startsWith('scale('))
+    await page.click('#quantumZoom')
+    await overlay.locator('#titles').waitFor({state:'hidden'})
+    assert.equal(await overlay.evaluate(()=>window.starts.length),starts+1)
+    await page.click('#quantumZoom')
+    await overlay.waitForFunction(()=>document.querySelector('#titles').style.transform.startsWith('scale('))
+    assert.equal(await overlay.textContent('#title'),'MICROTECH')
+    assert.equal(await overlay.textContent('#subtitle'),'微科星')
+    const zoomScale = () => overlay.locator('#titles').evaluate(el=>new DOMMatrix(getComputedStyle(el).transform).a)
+    const small = await zoomScale()
+    assert.ok(small > 0 && small < .2)
+    remainingMs = 176
+    await waitFrames(4)
+    await overlay.waitForFunction(()=>document.querySelector('#title').getBoundingClientRect().width > innerWidth * .1)
+    const frozen = await zoomScale()
+    assert.ok(frozen > small && frozen < 1)
+    await waitFrames(30)
+    assert.equal(await zoomScale(),frozen)
+    assert.equal(await overlay.evaluate(()=>window.starts.length),starts+1)
+    remainingMs = 80
+    location = 'microTech'
+    await waitFrames(3)
+    assert.ok(await zoomScale() > frozen)
+    remainingMs = 40
+    await waitFrames(2)
+    assert.equal(await overlay.evaluate(()=>window.starts.length),starts+1)
+    remainingMs = -10
+    quantum = 2
+    await overlay.waitForFunction(n=>window.starts.length === n+2,starts)
+    assert.equal(await zoomScale(),1)
+    await waitFrames(12)
+    assert.equal(await overlay.evaluate(()=>window.starts.length),starts+2)
+    assert.equal(await overlay.locator('#titles').isVisible(),true)
+    remainingMs = null
+    await page.click('#quantumZoom')
     game = {state:3,menu_open:true}
     location = 'Lorville'
     await waitFrames(3)
@@ -322,7 +378,7 @@ async function check() {
     await page.click('#forget')
     await status('idle')
     assert.ok(!fs.existsSync(cache))
-    assert.deepEqual(JSON.parse(fs.readFileSync(settings)),{mode:'both',ui:'en',sound:true,volume:36,titleWidth:85,cooldownSeconds:60})
+    assert.deepEqual(JSON.parse(fs.readFileSync(settings)),{mode:'both',ui:'en',sound:true,volume:36,quantumZoom:false,titleWidth:85,cooldownSeconds:60})
     for (const folder of [base,profile]) assert.ok(!fs.existsSync(path.join(folder,'recordings')))
     assert.deepEqual(errors,[])
     const exit = app.waitForEvent('close',{timeout:6000})

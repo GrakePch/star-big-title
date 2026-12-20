@@ -4,6 +4,7 @@ const { preferences } = require('./preferences.cjs')
 const { subscribe, validPassphrase } = require('./stream.cjs')
 const { PassphraseCache } = require('./passphrase.cjs')
 const { ArrivalDetector } = require('./titles.cjs')
+const { QuantumZoom } = require('./quantum-zoom.cjs')
 const { createOverlay } = require('./overlay.cjs')
 const { watchReplayKey } = require('./replay-key.cjs')
 
@@ -14,7 +15,7 @@ if (!app.isPackaged && !app.commandLine.hasSwitch('user-data-dir')) {
 }
 const icon = path.join(__dirname,'settings','app.ico')
 let win, tray, overlay, prefs, cache, quitting = false
-let unsubscribe, stopKey, detector, lastPlace, generation = 0
+let unsubscribe, stopKey, detector, zoom, lastPlace, generation = 0
 let phase = 'idle', error = '', trayLabel
 
 function show() {
@@ -52,7 +53,7 @@ function refresh() {
 
 function clearFlight() {
   stopKey?.()
-  stopKey = lastPlace = detector = null
+  stopKey = lastPlace = detector = zoom = null
   overlay?.hide()
 }
 
@@ -99,6 +100,7 @@ async function connect(input) {
     onFrame(sample, first) {
       if (first) {
         detector = new ArrivalDetector(prefs.value.cooldownSeconds)
+        zoom = new QuantumZoom(overlay)
         stopKey = watchReplayKey(repeat)
         phase = 'connected'
         if (!authenticated && !reuse) {
@@ -110,9 +112,11 @@ async function connect(input) {
         authenticated = true
         refresh()
       }
-      const place = detector.next(sample, performance.now())
+      const now = performance.now()
+      const place = detector.next(sample, now)
       // Menus and loading screens can temporarily omit the location.
       lastPlace = detector.replayPlace(sample.hierarchy) ?? lastPlace
+      if (zoom.update(sample,place,detector,prefs.value,now)) return
       if (blockAutomaticTitle(sample)) overlay.hideAutomatic()
       else if (place) overlay.show(place, prefs.value.mode)
     },
@@ -166,6 +170,7 @@ function create() {
     else if (error === 'settings') error = ''
     if (key === 'sound' || key === 'volume') applySound()
     if (key === 'titleWidth') overlay.setTitleWidth(prefs.value.titleWidth)
+    if (key === 'quantumZoom' && !prefs.value.quantumZoom) zoom?.cancel()
     if (key === 'cooldownSeconds' && detector) detector.cooldownSeconds = prefs.value.cooldownSeconds
     refresh()
   })

@@ -1,6 +1,7 @@
 const test = require('node:test')
 const assert = require('node:assert/strict')
 const { ArrivalDetector, titleText } = require('../src/titles.cjs')
+const { QuantumZoom } = require('../src/quantum-zoom.cjs')
 
 const sequence = (detector = new ArrivalDetector()) => {
   return (at, names, extra) => detector.next({
@@ -10,6 +11,132 @@ const sequence = (detector = new ArrivalDetector()) => {
 }
 
 const traveling = { quantum:'QUANTUM_TRAVEL_STATE_TRAVELING' }
+
+function approach() {
+  const detector = new ArrivalDetector()
+  const destination = { id:'Stanton4',display_name:'microTech' }
+  const overlay = {
+    starts:[], stops:0, times:[],
+    startZoom(place,mode,ms) { this.starts.push([place.id,mode,Math.round(ms)]); return true },
+    syncZoom(ms) { this.times.push(ms); return true },
+    hideAutomatic() { this.stops++ },
+  }
+  const zoom = new QuantumZoom(overlay)
+  const prefs = { quantumZoom:true, mode:'both' }
+  const origin = { id:'StantonSolarSystem',display_name:'Stanton System' }
+  function feed(now,eta,extra={}) {
+    const frame = { game:'GAME_STATE_IN_GAME',hierarchy:[origin],game_time_unix_ms:String(1800000000000+now),
+      quantum:'QUANTUM_TRAVEL_STATE_IDLE',
+      ...(eta !== undefined ? {...traveling,destination,eta_s:eta} : {}), ...extra }
+    const arrival = detector.next(frame,now)
+    return zoom.update(frame,arrival,detector,prefs,now) ? 'zoom' : arrival?.id
+  }
+  feed(0)
+  return {feed,detector,overlay,prefs,target:{hierarchy:[origin,destination]}}
+}
+
+test('zoom leaves the 500 ms arrival and cooldown intact even when the target arrives late', () => {
+  const {feed,overlay,detector,target} = approach()
+  assert.equal(feed(50,3),undefined)
+  assert.equal(feed(100,2.9),undefined)
+  assert.equal(feed(1200,1.8),'zoom')
+  assert.equal(feed(2000,1),'zoom')
+  assert.equal(feed(2950,.05),'zoom')
+  assert.equal(feed(3000,null),'zoom')
+  assert.equal(feed(3050),undefined)
+  assert.deepEqual(overlay.starts,[['Stanton4','both',1800]])
+  assert.deepEqual(overlay.times.slice(0,3),[1000,50,0])
+  assert.equal(overlay.stops,0)
+  assert.equal(feed(4700,undefined,target),undefined)
+  assert.equal(feed(5199,undefined,target),undefined)
+  assert.equal(detector.recent.size,0)
+  assert.equal(feed(5200,undefined,target),'zoom')
+  assert.equal(detector.recent.get('Stanton4'),5200)
+  feed(5300)
+  feed(5800)
+  assert.equal(feed(6000,2),undefined)
+  assert.equal(overlay.starts.length,1)
+})
+
+test('a finished zoom still counts while waiting for the location to stabilize', () => {
+  for (const extra of [{hierarchy:[]},{game_time_unix_ms:null},{menu:true},{disabled:true}]) {
+    const {feed,detector,target,prefs} = approach()
+    feed(1200,1.8)
+    feed(2900,.1)
+    feed(3000)
+    if (extra.disabled) prefs.quantumZoom = false
+    feed(3100,undefined,extra)
+    feed(3200,undefined,target)
+    assert.equal(detector.recent.size,0)
+    assert.equal(feed(3700,undefined,target),'zoom',JSON.stringify(extra))
+    assert.equal(detector.recent.get('Stanton4'),3700)
+  }
+})
+
+test('zoom cancels on interrupted travel, changed target, invalid telemetry or disabled setting', () => {
+  for (const extra of [{quantum:null},{destination:{id:'new',display_name:'New'}},{menu:true},
+      {hierarchy:[]},{game:'GAME_STATE_LOADING'},{eta_s:null},{eta_s:5},{disabled:true}]) {
+    const {feed,overlay,detector,prefs} = approach()
+    feed(100,1.8)
+    if (extra.disabled) prefs.quantumZoom = false
+    assert.equal(feed(150,1.75,extra),undefined)
+    assert.equal(overlay.stops,1)
+    assert.equal(detector.recent.size,0)
+  }
+})
+
+test('a parent title does not cause the zoomed destination to repeat inside the cooldown', () => {
+  for (const [seconds,expected] of [[60,'zoom'],[10,'Stanton4']]) {
+    const {feed,detector,target} = approach()
+    detector.cooldownSeconds = seconds
+    feed(1200,1.8)
+    feed(2900,.1)
+    feed(3000)
+    const parent = {hierarchy:[target.hierarchy[0],{id:'StantonStar',display_name:'Stanton'}]}
+    feed(4000,undefined,parent)
+    assert.equal(feed(4500,undefined,parent),'StantonStar')
+    feed(20000,undefined,target)
+    assert.equal(feed(20500,undefined,target),expected)
+    assert.equal(detector.recent.get('Stanton4'),20500)
+  }
+})
+
+test('missing or late prediction data leaves normal display available, as does a different arrival', () => {
+  for (const extra of [{destination:null},{eta_s:NaN},{eta_s:1},{game_time_unix_ms:null},{disabled:true}]) {
+    const {feed,overlay,target,prefs} = approach()
+    if (extra.disabled) prefs.quantumZoom = false
+    feed(100,1.8,extra)
+    feed(200,undefined,target)
+    assert.equal(feed(700,undefined,target),'Stanton4')
+    assert.equal(overlay.starts.length,0)
+  }
+  const {feed} = approach()
+  feed(1200,1.8)
+  feed(2900,.1)
+  feed(3000)
+  const other = {hierarchy:[{id:'Other',display_name:'Other'}]}
+  feed(3100,undefined,other)
+  assert.equal(feed(3600,undefined,other),'Other')
+})
+
+test('zoom follows the frame clock through a stall and finishes on exit without a zero ETA sample', () => {
+  const {feed,overlay,detector,target} = approach()
+  const time = ms => ({game_time_unix_ms:String(1800000000000+ms)})
+  feed(100,1.8,time(100))
+  feed(1700,.176,time(1724))
+  for (let t=1750;t<=3000;t+=50) feed(t,.176,time(1724))
+  assert.deepEqual(overlay.times,[176])
+  feed(3050,.162,time(1738))
+  feed(3100,null,time(1790))
+  feed(3150,null,time(1850))
+  assert.deepEqual(overlay.times,[176,162,110,50])
+  assert.equal(feed(3200,undefined,time(1910)),undefined)
+  assert.equal(overlay.times.at(-1),0)
+  assert.equal(overlay.stops,0)
+  assert.equal(detector.recent.size,0)
+  feed(3300,undefined,target)
+  assert.equal(feed(3800,undefined,target),'zoom')
+})
 
 test('a stable system in quantum allows a return from Daymar to Crusader without a named target', () => {
   const feed = sequence()
