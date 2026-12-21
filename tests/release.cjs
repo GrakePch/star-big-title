@@ -314,7 +314,7 @@ async function check() {
     await page.click('#quantumZoom')
     await page.waitForFunction(async ()=>(await window.settings.state()).quantumZoom)
     quantum = 4
-    remainingMs = 1800
+    remainingMs = 360
     await overlay.waitForFunction(()=>document.querySelector('#titles').style.transform.startsWith('scale('))
     await page.click('#quantumZoom')
     await overlay.locator('#titles').waitFor({state:'hidden'})
@@ -326,20 +326,22 @@ async function check() {
     const zoomScale = () => overlay.locator('#titles').evaluate(el=>new DOMMatrix(getComputedStyle(el).transform).a)
     const small = await zoomScale()
     assert.ok(small > 0 && small < .2)
-    remainingMs = 176
+    remainingMs = 80
     await waitFrames(4)
     await overlay.waitForFunction(()=>document.querySelector('#title').getBoundingClientRect().width > innerWidth * .1)
     const frozen = await zoomScale()
-    assert.ok(frozen > small && frozen < 1)
+    assert.ok(Math.abs(frozen - .867) < .01,`Unexpected scale at 30 ms remaining: ${frozen}`)
     await waitFrames(30)
     assert.equal(await zoomScale(),frozen)
     assert.equal(await overlay.evaluate(()=>window.starts.length),starts+1)
-    remainingMs = 80
+    remainingMs = 65
     location = 'microTech'
     await waitFrames(3)
     assert.ok(await zoomScale() > frozen)
-    remainingMs = 40
-    await waitFrames(2)
+    remainingMs = 0
+    await waitFrames(4)
+    const beforeExit = await zoomScale()
+    assert.ok(beforeExit > .99 && beforeExit < 1,`Unexpected scale before the exit signal: ${beforeExit}`)
     assert.equal(await overlay.evaluate(()=>window.starts.length),starts+1)
     remainingMs = -10
     quantum = 2

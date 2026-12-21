@@ -1,6 +1,7 @@
-// The reference spans frames 146–256, with a 27-frame fade at the start.
-const RAMP_MS = 110 * 1000 / 60
-const FADE_MS = 27 * 1000 / 60
+// Keep the ramp and fade at one fifth of the original 60 fps reference.
+const SPEED_MULTIPLIER = 5
+const RAMP_MS = 110 * 1000 / (60 * SPEED_MULTIPLIER)
+const FADE_MS = 27 * 1000 / (60 * SPEED_MULTIPLIER)
 const TRAVELING = 'QUANTUM_TRAVEL_STATE_TRAVELING'
 
 class QuantumZoom {
@@ -62,7 +63,8 @@ class QuantumZoom {
       this.active.lastGameMs = gameMs
       // A plan normally stays constant to within one millisecond of rounding.
       if (valid && Math.abs(gameMs + eta - end) > 1) this.active.end = gameMs + eta
-      this.overlay.syncZoom(Math.max(0,this.active.end - gameMs))
+      // The rounded ETA can reach zero before the game reports the exit.
+      this.overlay.syncZoom(Math.max(1,this.active.end - gameMs))
       return true
     }
     // A late or missing target falls back to the ordinary stable arrival.
@@ -83,4 +85,4 @@ class QuantumZoom {
   }
 }
 
-module.exports = { QuantumZoom }
+module.exports = { QuantumZoom, RAMP_MS, FADE_MS }

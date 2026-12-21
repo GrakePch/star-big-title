@@ -2,6 +2,7 @@ const path = require('node:path')
 const { BrowserWindow, screen, ipcMain } = require('electron')
 const { gameRect } = require('./game-window.cjs')
 const { titleText } = require('./titles.cjs')
+const { RAMP_MS, FADE_MS } = require('./quantum-zoom.cjs')
 const idleSize = { width:64, height:64 }
 
 function createOverlay() {
@@ -78,7 +79,8 @@ function createOverlay() {
     }
     loaded.then(() => {
       if (token === id && !window.isDestroyed()) {
-        window.webContents.send('title', { ...titleText(place, mode), id:token, zoomMs })
+        window.webContents.send('title', { ...titleText(place, mode), id:token,
+          zoomMs, zoomDurationMs:RAMP_MS, zoomFadeMs:FADE_MS })
       }
     })
     return true
