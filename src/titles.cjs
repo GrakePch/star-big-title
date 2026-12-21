@@ -8,16 +8,12 @@ const isSystem = id => /SolarSystem$/i.test(id)
 const isGateway = place => /^RR_JP_/i.test(place.id) || /\bGateway$/i.test(clean(place.display_name))
 
 function titleText(place, language = 'both') {
-  const name = clean(place.display_name)
   const entry = Object.hasOwn(locations, place.id) ? locations[place.id] : null
-  // The DataCore snapshot can be older than the game. Never guess by a similar name.
-  const match = entry && [entry.en, entry.zh].some(label =>
-    clean(label).toLowerCase() === name.toLowerCase())
-  const primary = match ? (language === 'zh' ? entry.zh : entry.en) : name
+  const primary = entry ? (language === 'zh' ? entry.zh : entry.en) : place.display_name
   return {
     title: clean(primary).toUpperCase(),
-    subtitle: match && language === 'both' ? clean(entry.zh) : '',
-    key: match ? entry.key : null,
+    subtitle: entry && language === 'both' ? clean(entry.zh) : '',
+    key: entry?.key ?? null,
   }
 }
 

@@ -254,14 +254,21 @@ test('require continuous valid hierarchy for 500 ms but no sequence change', () 
   assert.equal(feed(3700,['E']),undefined)
 })
 
-test('strict ID and label match, NBSP, bilingual, unknown or stale data', () => {
-  const place = { id:'Stanton1c', display_name:'Magda\u00a0' }
-  assert.deepEqual(titleText(place), { title:'MAGDA', subtitle:'玛格达', key:'Stanton1c' })
-  assert.equal(titleText(place,'en').subtitle,'')
-  assert.equal(titleText(place,'zh').title,'玛格达')
-  assert.equal(titleText({ ...place, display_name:'玛格达' }).title,'MAGDA')
-  assert.equal(titleText({ ...place, display_name:'Renamed' }).key,null)
-  assert.equal(titleText({ ...place, id:'missing' }).key,null)
+test('known IDs use dictionary titles for any localized display name', () => {
+  for (const display_name of ['Magda\u00a0', '玛格达', '马格达', '玛格达（Magda）', '']) {
+    const place = { id:'Stanton1c', display_name }
+    assert.deepEqual(titleText(place), { title:'MAGDA', subtitle:'玛格达', key:'Stanton1c' })
+    assert.deepEqual(titleText(place,'en'), { title:'MAGDA', subtitle:'', key:'Stanton1c' })
+    assert.deepEqual(titleText(place,'zh'), { title:'玛格达', subtitle:'', key:'Stanton1c' })
+  }
+})
+
+test('unknown IDs use the display name as a single title', () => {
+  const place = { id:'missing', display_name:'  玛格达\u00a0（Magda）  ' }
+  for (const language of ['en', 'zh', 'both']) {
+    assert.deepEqual(titleText(place,language), { title:'玛格达 （MAGDA）', subtitle:'', key:null })
+  }
+  assert.deepEqual(titleText({ ...place, display_name:'Magda' }), { title:'MAGDA', subtitle:'', key:null })
 })
 
 const origin = ['NyxSolarSystem','NyxStar','RR_JP_NyxCastra']
