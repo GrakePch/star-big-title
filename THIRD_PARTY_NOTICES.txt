@@ -4,7 +4,7 @@ Star Big Title
 Star Big Title 是独立的非官方工具，未获 RSI 或 Cloud Imperium Games 背书或支持。
 Star Big Title is an independent, unofficial tool. Neither RSI nor Cloud
 Imperium Games endorses or supports it.
-技术支持与隐私咨询 / Support and privacy inquiries  i@grakep.ch
+问题反馈 / Feedback  https://github.com/GrakePch/star-big-title/issues
 
 1. 项目原创内容 / Original work
 

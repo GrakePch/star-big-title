@@ -52,7 +52,7 @@ const strings = {
     privacy:'The app reads local game telemetry to show titles. It keeps no flight history and uploads no data. After a successful connection, your passphrase is encrypted on this PC for automatic reconnection. Choose “Forget passphrase” to remove it. All settings stay on this PC.',
     credits:'Independent, unofficial tool. Neither endorsed nor supported by RSI or Cloud Imperium Games. Chinese location names come from TheWanderingCitizen/SCCL via 42KIT. Locations without a matching translation use the in-game name.',
     scope:'Original code and sound are MIT licensed. Community Chinese translations use CC BY-NC-SA 4.0. The SDK, game content and other third-party materials have separate terms.',
-    contact:'Support and privacy', licenses:'Licenses and notices', done:'Done',
+    issues:'Report an issue on GitHub', licenses:'Licenses and notices', done:'Done',
   },
   zh:{
     settings:'设置', connection:'游戏连接', titleLang:'地点标题', uiLang:'界面语言',
@@ -81,7 +81,7 @@ const strings = {
     privacy:'应用只在本机读取游戏遥测，用于显示地点标题。不保存飞行记录，不上传数据。连接成功后，口令会加密保存在本机，下次启动自动重连。可通过“清除口令”删除。所有设置均保留在本机。',
     credits:'独立非官方工具，未获 RSI 或 Cloud Imperium Games 背书或支持。中文地名来自星际公民汉化组的 TheWanderingCitizen/SCCL 仓库，经 42KIT 获取。未匹配时显示游戏原名。',
     scope:'原创代码和音效采用 MIT 许可。社区中文译文采用 CC BY-NC-SA 4.0 许可。SDK、游戏内容及其他第三方材料适用各自条款。',
-    contact:'技术支持与隐私咨询', licenses:'许可与声明', done:'完成',
+    issues:'在 GitHub 上反馈', licenses:'许可与声明', done:'完成',
   },
 }
 const $ = id => document.getElementById(id)

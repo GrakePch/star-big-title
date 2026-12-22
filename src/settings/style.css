@@ -75,7 +75,6 @@ output { text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap
 footer { padding:0 5px 0 8px; margin-top:-5px }
 footer md-text-button { margin-right:-8px }
 md-dialog p { margin-bottom:14px }
-.email { user-select:all; color:var(--md-sys-color-primary) }
 small { font-size:14px;color:#b5cbe1 }
 pre { white-space:pre-wrap; user-select:text; overflow-wrap:anywhere; font:12px/1.6 var(--font) }
 @media(max-height:775px){

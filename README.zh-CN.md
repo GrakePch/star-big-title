@@ -49,4 +49,4 @@
 
 本项目由社区独立开发，未获 RSI 或 Cloud Imperium Games 背书或支持。详见[第三方声明](THIRD_PARTY_NOTICES.txt)。
 
-**技术支持与隐私咨询** · [i@grakep.ch](mailto:i@grakep.ch)
+**问题反馈** · [GitHub Issues](https://github.com/GrakePch/star-big-title/issues)

@@ -49,4 +49,4 @@ The original code and sound are licensed under [MIT](LICENSE). Chinese location 
 
 Independent community project. Neither RSI nor Cloud Imperium Games endorses or supports it. See [third-party notices](THIRD_PARTY_NOTICES.txt) for details.
 
-**Support and privacy** · [i@grakep.ch](mailto:i@grakep.ch)
+**Feedback** · [GitHub Issues](https://github.com/GrakePch/star-big-title/issues)

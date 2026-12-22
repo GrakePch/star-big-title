@@ -178,13 +178,21 @@ async function check() {
     assert.equal(await page.locator('#volume').evaluate(el=>el.disabled),true)
     assert.equal(await page.locator('#previewSound').evaluate(el=>el.disabled),true)
     await page.click('#about')
-    assert.equal(await page.textContent('#info .email'),'i@grakep.ch')
+    const issuesUrl = 'https://github.com/GrakePch/star-big-title/issues'
+    await app.evaluate(({shell}) => {
+      global.feedbackLinks = []
+      shell.openExternal = async url => { global.feedbackLinks.push(url) }
+    })
+    await page.getByRole('link',{ name:'在 GitHub 上反馈' }).click()
+    assert.deepEqual(await app.evaluate(()=>global.feedbackLinks),[issuesUrl])
+    assert.equal(app.windows().length,2)
     assert.match(await page.textContent('#info [data-text="credits"]'),/TheWanderingCitizen\/SCCL/)
     assert.match(await page.textContent('#info [data-text="scope"]'),/MIT.*CC BY-NC-SA 4\.0/)
     await page.click('#licenses')
     await page.locator('#notice').waitFor()
     assert.match(await page.textContent('#notice'),/Cloud Imperium/)
     assert.match(await page.textContent('#notice'),/Material Design Icons by Pictogrammers/)
+    assert.ok((await page.textContent('#notice')).includes(issuesUrl))
     assert.ok((await page.textContent('#notice')).includes('https://github.com/TheWanderingCitizen/SCCL'))
     assert.match(await page.textContent('#notice'),/MIT License\s+Copyright \(c\) 2026 GrakePCH/)
     assert.match(await page.textContent('#notice'),/creativecommons\.org\/licenses\/by-nc-sa\/4\.0\//)

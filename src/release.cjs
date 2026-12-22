@@ -1,4 +1,4 @@
-const { app, BrowserWindow, Menu, Tray, ipcMain, safeStorage } = require('electron')
+const { app, BrowserWindow, Menu, Tray, ipcMain, safeStorage, shell } = require('electron')
 const path = require('node:path')
 const { preferences } = require('./preferences.cjs')
 const { subscribe, validPassphrase } = require('./stream.cjs')
@@ -9,6 +9,7 @@ const { createOverlay } = require('./overlay.cjs')
 const { watchReplayKey } = require('./replay-key.cjs')
 
 const product = 'Star Big Title'
+const issuesUrl = 'https://github.com/GrakePch/star-big-title/issues'
 app.setName(product)
 if (!app.isPackaged && !app.commandLine.hasSwitch('user-data-dir')) {
   app.setPath('userData', path.join(app.getPath('appData'),product))
@@ -135,7 +136,10 @@ function create() {
     webPreferences:{ preload:path.join(__dirname,'release-preload.cjs'), sandbox:true,
       nodeIntegration:false, contextIsolation:true, devTools:false, partition:'settings' },
   })
-  win.webContents.setWindowOpenHandler(() => ({action:'deny'}))
+  win.webContents.setWindowOpenHandler(({url}) => {
+    if (url === issuesUrl) shell.openExternal(issuesUrl).catch(error => console.error('Unable to open GitHub Issues',error))
+    return { action:'deny' }
+  })
   win.webContents.on('will-navigate', e => e.preventDefault())
   win.once('ready-to-show',show)
   win.on('close', event => {
