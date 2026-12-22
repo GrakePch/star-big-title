@@ -12,7 +12,7 @@
     "app": "npm start",
     "dist": "npm run build:ui && electron-builder --config build/windows.cjs --win portable zip --x64 --publish never && node tests/package.cjs",
     "check:release": "npm run build:ui && node tests/release.cjs",
-    "test": "node --test tests/passphrase.test.cjs tests/preferences.test.cjs tests/titles.test.cjs",
+    "test": "node --test tests/overlay.test.cjs tests/passphrase.test.cjs tests/preferences.test.cjs tests/titles.test.cjs",
     "check:ui": "npm run check:release"
   },
   "dependencies": {

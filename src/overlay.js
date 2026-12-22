@@ -51,7 +51,7 @@ function animate(value) {
 function present(value) {
   container.style.transform = ''
   container.style.opacity = ''
-  playSound()
+  if (!value.silent) playSound()
   window.titles.ready(value.id)
 }
 
@@ -88,6 +88,7 @@ window.titles.onClear(finishSound => {
 })
 window.titles.listen(async message => {
   const value = active = { ...message }
+  if (value.silent) arrival.pause()
   if (value.zoomMs !== undefined) {
     value.updated = performance.now()
     value.zoomProgress = 0

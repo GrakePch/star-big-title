@@ -1,13 +1,28 @@
 const path = require('node:path')
 const { BrowserWindow, screen, ipcMain } = require('electron')
-const { gameRect } = require('./game-window.cjs')
+const { gameRect, visibleGameRect } = require('./game-window.cjs')
 const { titleText } = require('./titles.cjs')
 const { RAMP_MS, FADE_MS } = require('./quantum-zoom.cjs')
 const idleSize = { width:64, height:64 }
+const defaultPreviewSize = { width:1280, height:720 }
+
+function previewBounds(referenceBounds) {
+  const game = visibleGameRect()
+  if (game) return screen.screenToDipRect(null,game)
+
+  const workArea = screen.getDisplayMatching(referenceBounds).workArea
+  const scale = Math.min(1, workArea.width / defaultPreviewSize.width, workArea.height / defaultPreviewSize.height)
+  const width = Math.max(1,Math.round(defaultPreviewSize.width * scale))
+  const height = Math.max(1,Math.round(defaultPreviewSize.height * scale))
+  return { width, height,
+    x:workArea.x + Math.round((workArea.width - width) / 2),
+    y:workArea.y + Math.round((workArea.height - height) / 2) }
+}
 
 function createOverlay() {
   const window = new BrowserWindow({
-    show:false, ...idleSize, transparent:true, frame:false, backgroundColor:'#00000000',
+    show:false, ...idleSize, title:'Star Big Title - Overlay',
+    transparent:true, frame:false, backgroundColor:'#00000000',
     focusable:false, skipTaskbar:true, hasShadow:false, resizable:false, movable:false,
     fullscreenable:false, minimizable:false, maximizable:false,
     webPreferences: { preload:path.join(__dirname,'overlay-preload.cjs'), partition:'overlay',
@@ -24,9 +39,10 @@ function createOverlay() {
     if (!window.isDestroyed()) window.showInactive()
   })
   let id = 0, checking, timeout, live = false, replaying = false, zooming = false
+  let previewMode, pending
 
-  function hide(finishSound = false) {
-    if (!live && !timeout && !pending) return
+  function clear(finishSound = false) {
+    if (!live && !timeout && !pending && !previewMode) return
     ++id
     clearInterval(checking)
     clearTimeout(timeout)
@@ -43,7 +59,7 @@ function createOverlay() {
   function follow() {
     const bounds = gameRect()
     if (!bounds) {
-      hide()
+      clear()
       return false
     }
     const target = screen.screenToDipRect(null, bounds)
@@ -52,42 +68,64 @@ function createOverlay() {
     return true
   }
 
-  let pending
   function ready(event, token) {
-    if (window.isDestroyed() || event.sender !== window.webContents || pending !== token) return
+    if (window.isDestroyed() || event.sender !== window.webContents || !pending || pending !== token) return
     pending = null
-    if (live && !follow()) return
-    if (live && !zooming) checking = setInterval(follow, 100)
+    if (previewMode || !follow()) return
+    if (!zooming) checking = setInterval(follow, 100)
     clearTimeout(timeout)
-    timeout = setTimeout(() => hide(true), 3000)
+    timeout = setTimeout(() => clear(true), 3000)
   }
   ipcMain.on('title-ready', ready)
 
-  function show(place, mode, previewBounds, zoomMs) {
-    hide()
+  function show(place, mode, zoomMs) {
+    if (previewMode) return false
+    clear()
     if (mode === 'off') return false
-    live = !previewBounds
-    if (previewBounds) window.setBounds(previewBounds)
-    else if (!follow()) return false
-    const token = ++id
-    pending = token
+    live = true
+    if (!follow()) return false
     if (zoomMs !== undefined) {
       zooming = true
       checking = setInterval(follow, 100)
       // A frozen game can outlast the ramp. The stream watchdog clears
       // the overlay on disconnect, and ready() starts the hold timer.
     }
-    loaded.then(() => {
-      if (token === id && !window.isDestroyed()) {
-        window.webContents.send('title', { ...titleText(place, mode), id:token,
-          zoomMs, zoomDurationMs:RAMP_MS, zoomFadeMs:FADE_MS })
-      }
-    })
+    sendTitle({ ...titleText(place, mode), zoomMs, zoomDurationMs:RAMP_MS, zoomFadeMs:FADE_MS })
     return true
   }
 
+  function sendTitle(text) {
+    const token = pending = ++id
+    loaded.then(() => {
+      if (token === id && !window.isDestroyed()) {
+        window.webContents.send('title', { ...text, id:token })
+      }
+    })
+  }
+
+  function setPreview(enabled, mode, referenceBounds) {
+    if (!enabled) {
+      if (previewMode) clear()
+      previewMode = null
+      return
+    }
+    if (previewMode === mode) return
+    // Keep this same native window and its bounds stable while OBS selects it.
+    if (!previewMode) {
+      clear()
+      window.setBounds(previewBounds(referenceBounds))
+    }
+    previewMode = mode
+    sendTitle({ title:mode === 'zh' ? '地点标题' : 'LOCATION TITLE',
+      subtitle:mode === 'both' ? '地点标题' : '', silent:true })
+  }
+
+  function hide() {
+    if (!previewMode) clear()
+  }
+
   function destroy() {
-    hide()
+    clear()
     ipcMain.removeListener('title-ready', ready)
     if (!window.isDestroyed()) window.destroy()
   }
@@ -96,8 +134,9 @@ function createOverlay() {
       if (!window.isDestroyed()) window.webContents.send(channel,value)
     })
   }
-  return { show, hide, destroy,
-    startZoom(place, mode, ms) { return !replaying && show(place,mode,null,ms) },
+  return { show, hide, destroy, setPreview,
+    get previewing() { return !!previewMode },
+    startZoom(place, mode, ms) { return !replaying && show(place,mode,ms) },
     syncZoom(ms) {
       if (zooming && pending) window.webContents.send('zoom-time',pending,ms)
       return zooming

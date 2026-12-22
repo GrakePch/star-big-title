@@ -54,7 +54,7 @@ h2 svg { color:var(--md-sys-color-primary) }
 #sample {
   background:center/cover no-repeat url('crusader.webp');
   border-radius:13px; display:grid; place-items:center; container-type:size;
-  text-align:center; height:clamp(106px,100vh - 688px,200px); color:white; line-height:1.08 }
+  text-align:center; height:clamp(106px,100vh - 728px,200px); color:white; line-height:1.08 }
 #sample > div { font-size:calc(min(16cqw,52cqh,82px) * var(--scale,1)); white-space:nowrap }
 #primary { display:block; font-weight:700; letter-spacing:-.044em; font-variation-settings:'GRAD' 170 }
 #secondary { font-size:.21em; letter-spacing:.19em; padding-left:.19em; font-weight:700; margin-top:.45em }
@@ -65,7 +65,7 @@ h2 svg { color:var(--md-sys-color-primary) }
 md-slider { min-width:0; --md-slider-inactive-track-color:#43576b }
 output { text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap }
 #ui { width:54%; max-width:270px }
-.language,.sound { padding-block:11px }
+.capture,.language,.sound { padding-block:11px }
 .sound h2 { white-space:nowrap }
 #volume { flex:1; margin-left:8px }
 #level { min-width:4ch }
@@ -79,7 +79,7 @@ small { font-size:14px;color:#b5cbe1 }
 pre { white-space:pre-wrap; user-select:text; overflow-wrap:anywhere; font:12px/1.6 var(--font) }
 @media(max-height:775px){
   main { gap:7px; padding-block:4px }
-  section,.language,.sound {padding-block:9px}
+  section,.capture,.language,.sound {padding-block:9px}
   #mode { margin:8px 0 }
   .controls {margin:10px 0 6px}
 }

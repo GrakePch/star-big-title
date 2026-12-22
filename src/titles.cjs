@@ -46,7 +46,7 @@ class ArrivalDetector {
     return path.findLast(place => place.display_name?.trim())
   }
 
-  trackExit(frame, ids, now) {
+  trackExit(frame, ids, now, announce) {
     const system = frame.hierarchy[0]
     if (this.jump?.id !== system.id) {
       this.jump = { id:system.id, start:now, fast:0 }
@@ -64,10 +64,10 @@ class ArrivalDetector {
     this.current = ids
     this.jump = null
     this.exit = { system, gateway:frame.hierarchy.find(isGateway)?.id }
-    if (!expired) return this.announce(system, now)
+    if (!expired && announce) return this.announce(system, now)
   }
 
-  next(frame, now) {
+  next(frame, now, announce = true) {
     // Only uninterrupted frames can confirm a candidate or release a deferred title.
     const previous = this.pending
     const deferred = this.deferred
@@ -89,7 +89,7 @@ class ArrivalDetector {
     // transient switch back to it simply cancels the candidate.
     const origin = this.current?.[0]
     if (origin !== ids[0] && isSystem(origin) && isSystem(ids[0])) {
-      return this.trackExit(frame, ids, now)
+      return this.trackExit(frame, ids, now, announce)
     }
     this.jump = null
     if (!this.current || frame.menu) {
@@ -123,7 +123,7 @@ class ArrivalDetector {
       this.deferred = true
       return
     }
-    return this.announce(place, now)
+    if (announce) return this.announce(place, now)
   }
 }
 

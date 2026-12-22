@@ -59,6 +59,7 @@
 !/tests/mock.cjs
 !/tests/package.cjs
 !/tests/release.cjs
+!/tests/overlay.test.cjs
 !/tests/passphrase.test.cjs
 !/tests/preferences.test.cjs
 !/tests/titles.test.cjs

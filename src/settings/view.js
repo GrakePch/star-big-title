@@ -9,11 +9,12 @@ import '@material/web/switch/switch.js'
 import '@material/web/slider/slider.js'
 import { Stanton2 as crusader } from '../data/locations.json'
 import titleOptions from '../title-options.cjs'
-import { mdiGamepadVariantOutline, mdiKeyOutline, mdiEyeOutline, mdiEyeOffOutline, mdiFormatTitle, mdiRestore, mdiTranslate, mdiVolumeHigh, mdiPlayCircleOutline } from '@mdi/js'
+import { mdiGamepadVariantOutline, mdiKeyOutline, mdiEyeOutline, mdiEyeOffOutline, mdiVideoOutline,
+  mdiFormatTitle, mdiRestore, mdiTranslate, mdiVolumeHigh, mdiPlayCircleOutline } from '@mdi/js'
 
 const icons = {
   game:mdiGamepadVariantOutline, key:mdiKeyOutline, show:mdiEyeOutline,
-  hide:mdiEyeOffOutline, title:mdiFormatTitle, language:mdiTranslate,
+  hide:mdiEyeOffOutline, capture:mdiVideoOutline, title:mdiFormatTitle, language:mdiTranslate,
   reset:mdiRestore, sound:mdiVolumeHigh, play:mdiPlayCircleOutline,
 }
 for (const svg of document.querySelectorAll('svg[data-icon]')) {
@@ -30,6 +31,7 @@ const strings = {
     modes:['English','Chinese','English + Chinese'], preview:'Title preview',
     titleWidth:'Max title width', cooldownSeconds:'Same-location cooldown', seconds:' s', reset:'Reset',
     quantumZoom:'Zoom on quantum exit',
+    obsPreview:'Recording Capture Test',
     sound:'Title sound', volume:'Volume', previewSound:'Preview sound',
     tray:'Closing this window keeps the app in the system tray.', about:'About',
     idle:'Disconnected', connecting:'Connecting', waiting:'Waiting for game', connected:'Connected',
@@ -59,6 +61,7 @@ const strings = {
     modes:['英文','中文','英文 + 中文副标题'], preview:'标题预览',
     titleWidth:'标题最大宽度', cooldownSeconds:'同一地点冷却时间', seconds:' 秒', reset:'恢复默认',
     quantumZoom:'量子退出同步缩放',
+    obsPreview:'录制捕捉测试',
     sound:'标题音效', volume:'音量', previewSound:'试听音效',
     tray:'关闭窗口后，应用将在系统托盘中继续运行。', about:'关于',
     idle:'未连接', connecting:'连接中', waiting:'等待游戏', connected:'已连接',
@@ -102,7 +105,10 @@ for (const [key,option] of Object.entries(titleOptions)) {
   slider.min = option.min
   slider.max = option.max
   slider.step = option.step
-  slider.addEventListener('input',() => updateAdjustment(key,strings[current.ui]))
+  slider.addEventListener('input',() => {
+    updateAdjustment(key,strings[current.ui])
+    if (key === 'titleWidth' && current.obsPreview) api.adjustTitleWidth(slider.value)
+  })
   slider.addEventListener('change',() => api.change(key,slider.value))
   $(key+'Reset').onclick = () => api.change(key,option.default)
 }
@@ -148,7 +154,7 @@ function render(state) {
     if (previous?.[key] !== state[key] || error === 'settings') $(key).value = state[key]
     updateAdjustment(key,t)
   }
-  for (const key of ['sound','quantumZoom']) {
+  for (const key of ['sound','quantumZoom','obsPreview']) {
     $(key).ariaLabel = t[key]
     $(key).selected = state[key]
   }
@@ -171,6 +177,7 @@ $('volume').addEventListener('input',() => {
 })
 $('volume').addEventListener('change', () => api.change('volume',$('volume').value))
 $('previewSound').onclick = () => api.previewSound()
+$('obsPreview').addEventListener('change', () => api.setObsPreview($('obsPreview').selected))
 for (const id of ['mode','ui']) {
   $(id).addEventListener('segmented-button-set-selection',e => {
     if (e.detail.selected) api.change(id,e.detail.button.dataset.value)

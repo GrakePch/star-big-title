@@ -1,6 +1,7 @@
 const { app, BrowserWindow, Menu, Tray, ipcMain, safeStorage, shell } = require('electron')
 const path = require('node:path')
 const { preferences } = require('./preferences.cjs')
+const { titleWidth } = require('./title-options.cjs')
 const { subscribe, validPassphrase } = require('./stream.cjs')
 const { PassphraseCache } = require('./passphrase.cjs')
 const { ArrivalDetector } = require('./titles.cjs')
@@ -27,7 +28,8 @@ function show() {
 }
 
 function state() {
-  return { ...prefs.value, phase, error, saved:cache.saved, version:app.getVersion() }
+  return { ...prefs.value, phase, error, saved:cache.saved, version:app.getVersion(),
+    obsPreview:overlay.previewing }
 }
 
 function refresh() {
@@ -114,9 +116,11 @@ async function connect(input) {
         refresh()
       }
       const now = performance.now()
-      const place = detector.next(sample, now)
+      const previewing = overlay.previewing
+      const place = detector.next(sample, now, !previewing)
       // Menus and loading screens can temporarily omit the location.
       lastPlace = detector.replayPlace(sample.hierarchy) ?? lastPlace
+      if (previewing) return
       if (zoom.update(sample,place,detector,prefs.value,now)) return
       if (blockAutomaticTitle(sample)) overlay.hideAutomatic()
       else if (place) overlay.show(place, prefs.value.mode)
@@ -166,6 +170,19 @@ function create() {
   handle('settings',state)
   handle('licenses',() => require('node:fs/promises').readFile(path.join(__dirname,'settings','LICENSES.txt'),'utf8'))
   handle('preview-sound',() => overlay.previewSound())
+  handle('obs-preview',enabled => {
+    if (typeof enabled !== 'boolean') return
+    overlay.setPreview(enabled,prefs.value.mode,win.getBounds())
+    // Preview tracks arrivals without passing them to the zoom controller.
+    if (enabled && zoom) zoom = new QuantumZoom(overlay)
+    if (!enabled) overlay.setTitleWidth(prefs.value.titleWidth)
+    refresh()
+  })
+  handle('adjust-title-width',width => {
+    if (overlay.previewing && Number.isInteger(width) && width >= titleWidth.min && width <= titleWidth.max) {
+      overlay.setTitleWidth(width)
+    }
+  })
   handle('adjust-volume',volume => {
     if (Number.isInteger(volume) && volume >= 0 && volume <= 100) applySound(volume)
   })
@@ -174,6 +191,7 @@ function create() {
     else if (error === 'settings') error = ''
     if (key === 'sound' || key === 'volume') applySound()
     if (key === 'titleWidth') overlay.setTitleWidth(prefs.value.titleWidth)
+    if (key === 'mode' && overlay.previewing) overlay.setPreview(true,prefs.value.mode)
     if (key === 'quantumZoom' && !prefs.value.quantumZoom) zoom?.cancel()
     if (key === 'cooldownSeconds' && detector) detector.cooldownSeconds = prefs.value.cooldownSeconds
     refresh()

@@ -14,6 +14,7 @@ async function check() {
   const stream = path.join(base,'src/stream.cjs')
   let count = 0, opens = 0, location = 'Orison'
   let quantum = 2, game = { state:3 }, remainingMs
+  let destination = { id:'Stanton4', display_name:'microTech' }
   const server = await serve(call => {
     opens++
     const timer = setInterval(() => {
@@ -21,10 +22,10 @@ async function check() {
       if (remainingMs != null) {
         sample.header.game_time_unix_ms = String(1800000600000-remainingMs)
         const drive = sample.vehicle.state.quantum_travel
-        drive.destination = {id:'Stanton4',display_name:'microTech'}
+        drive.destination = destination
         if (remainingMs > 50) drive.eta_seconds = remainingMs/1000
         else delete drive.eta_seconds
-        if (location === 'microTech') sample.actor.state.location.hierarchy.at(-1).id = 'Stanton4'
+        if (location === destination.display_name) sample.actor.state.location.hierarchy.at(-1).id = destination.id
       }
       sample.game = game
       if (location === 'Dupree Industrial Manufacturing Facility') {
@@ -37,7 +38,8 @@ async function check() {
   // Only the throwaway test copy can see the mock port and test tray handle.
   fs.writeFileSync(stream,fs.readFileSync(stream,'utf8').replace('127.0.0.1:2942',server.address))
   fs.writeFileSync(path.join(base,'src/game-window.cjs'),
-    'exports.gameRect = () => global.foreground ? {x:40,y:40,width:640,height:360} : null')
+    'exports.gameRect = () => global.foreground ? {x:40,y:40,width:640,height:360} : null; ' +
+    'exports.visibleGameRect = () => null')
   fs.writeFileSync(path.join(base,'src/replay-key.cjs'),
     'exports.watchReplayKey = fn => { global.replay = fn; return () => { global.replay = null } }')
   fs.writeFileSync(entry,fs.readFileSync(entry,'utf8')
@@ -68,7 +70,7 @@ async function check() {
     page.on('pageerror',error=>errors.push(error.message))
     await page.locator('main').waitFor()
     assert.deepEqual(await page.evaluate(()=>Object.keys(window.settings).sort()),
-      ['adjustVolume','change','connect','disconnect','forget','licenses','listen','previewSound','state'])
+      ['adjustTitleWidth','adjustVolume','change','connect','disconnect','forget','licenses','listen','previewSound','setObsPreview','state'])
   }
   const status = name=>page.locator('#status[data-phase="'+name+'"]').waitFor()
   const waitFrames = async n => {
@@ -92,7 +94,7 @@ async function check() {
     await launch()
     const mdi = require('@mdi/js')
     assert.deepEqual(await page.locator('svg[data-icon] path').evaluateAll(paths=>paths.map(p=>p.getAttribute('d'))),
-      [mdi.mdiGamepadVariantOutline,mdi.mdiKeyOutline,mdi.mdiEyeOutline,mdi.mdiEyeOffOutline,mdi.mdiFormatTitle,
+      [mdi.mdiGamepadVariantOutline,mdi.mdiKeyOutline,mdi.mdiEyeOutline,mdi.mdiEyeOffOutline,mdi.mdiVideoOutline,mdi.mdiFormatTitle,
         mdi.mdiRestore,mdi.mdiRestore,mdi.mdiVolumeHigh,mdi.mdiPlayCircleOutline,mdi.mdiTranslate])
     const resetButtons = page.locator('.adjustments md-icon-button')
     const checkResets = async (labels,disabled) => {
@@ -114,6 +116,45 @@ async function check() {
     await lang('mode','both')
     assert.equal(await page.textContent('#primary'),'CRUSADER')
     assert.equal(await page.textContent('#secondary'),'十字军')
+    const captureGroup = page.locator('main > section').nth(1)
+    assert.equal(await captureGroup.locator('h2').textContent(),'Recording Capture Test')
+    assert.equal(await captureGroup.evaluate(el=>el.previousElementSibling.querySelector('h2').textContent),'Game connection')
+    const obsPreview = captureGroup.locator('#obsPreview')
+    assert.equal(await obsPreview.evaluate(el=>el.ariaLabel),'Recording Capture Test')
+    assert.equal(await obsPreview.evaluate(el=>el.selected),false)
+    await page.evaluate(()=>window.settings.setObsPreview('true'))
+    assert.equal(await page.evaluate(async ()=>(await window.settings.state()).obsPreview),false)
+    await obsPreview.click()
+    await overlay.locator('#titles').waitFor({state:'visible'})
+    assert.equal(await overlay.title(),'Star Big Title - Overlay')
+    assert.equal(await app.evaluate(({BrowserWindow}) => BrowserWindow.getAllWindows()
+      .find(w=>w.webContents.getURL().endsWith('/overlay.html')).getTitle()),'Star Big Title - Overlay')
+    assert.equal(await overlay.textContent('#title'),'LOCATION TITLE')
+    assert.equal(await overlay.textContent('#subtitle'),'地点标题')
+    const initialCaptureWidth = await overlay.locator('#title').evaluate(el=>el.offsetWidth)
+    const track = await page.locator('#titleWidth input').boundingBox()
+    const trackY = track.y + track.height / 2
+    await page.mouse.move(track.x + track.width * .83,trackY)
+    await page.mouse.down()
+    try {
+      await page.mouse.move(track.x + track.width * .15,trackY,{steps:5})
+      await overlay.waitForFunction(width=>document.querySelector('#title').offsetWidth < width * .6,initialCaptureWidth)
+      assert.equal(await page.evaluate(async ()=>(await window.settings.state()).titleWidth),85)
+      assert.equal(JSON.parse(fs.readFileSync(settings)).titleWidth,85)
+    } finally {
+      await page.mouse.up()
+    }
+    await page.waitForFunction(async ()=>(await window.settings.state()).titleWidth < 60)
+    await page.click('#titleWidthReset')
+    await setting('titleWidth',85)
+    await overlay.waitForFunction(width=>document.querySelector('#title').offsetWidth === width,initialCaptureWidth)
+    await lang('mode','zh')
+    await overlay.waitForFunction(()=>document.querySelector('#title').textContent === '地点标题')
+    assert.equal(await overlay.textContent('#subtitle'),'')
+    await lang('mode','both')
+    await obsPreview.click()
+    await overlay.locator('#titles').waitFor({state:'hidden'})
+    assert.deepEqual(await overlay.evaluate(()=>window.starts),[])
     await page.mouse.move(5,5)
     await page.waitForTimeout(500)
     await page.screenshot({path:'.agents/settings-en.png',scale:'css'})
@@ -161,6 +202,7 @@ async function check() {
     await page.screenshot({path:'.agents/settings-zh.png',scale:'css'})
     assert.equal(await page.evaluate(()=>document.documentElement.scrollHeight <= innerHeight),true)
     assert.equal(await zoomSwitch.evaluate(el=>el.ariaLabel),'量子退出同步缩放')
+    assert.equal(await obsPreview.evaluate(el=>el.ariaLabel),'录制捕捉测试')
     await zoomSwitch.click()
     await page.waitForFunction(async ()=>(await window.settings.state()).quantumZoom)
     await page.locator('#titleWidth input').press('Home')
@@ -358,6 +400,31 @@ async function check() {
     await waitFrames(12)
     assert.equal(await overlay.evaluate(()=>window.starts.length),starts+2)
     assert.equal(await overlay.locator('#titles').isVisible(),true)
+
+    // Enter preview between the zoom finishing and telemetry confirming the destination.
+    destination = { id:'Stanton3', display_name:'ArcCorp' }
+    quantum = 4
+    remainingMs = 360
+    await overlay.waitForFunction(()=>document.querySelector('#title').textContent === 'ARCCORP' &&
+      document.querySelector('#titles').style.transform.startsWith('scale('))
+    quantum = 2
+    remainingMs = -10
+    await overlay.waitForFunction(n=>window.starts.length === n+3,starts)
+    await page.evaluate(()=>window.settings.setObsPreview(true))
+    await overlay.waitForFunction(()=>document.querySelector('#title').textContent === 'LOCATION TITLE')
+    location = 'ArcCorp'
+    await waitFrames(14)
+    assert.equal(await overlay.evaluate(()=>window.starts.length),starts+3)
+    await page.evaluate(()=>window.settings.setObsPreview(false))
+    await overlay.locator('#titles').waitFor({state:'hidden'})
+    await waitFrames(3)
+    assert.equal(await overlay.locator('#titles').isVisible(),false)
+    location = 'Area18'
+    await overlay.waitForFunction(n=>window.starts.length === n+4,starts)
+    location = 'ArcCorp'
+    await overlay.waitForFunction(n=>window.starts.length === n+5 &&
+      document.querySelector('#title').textContent === 'ARCCORP',starts)
+
     remainingMs = null
     await page.click('#quantumZoom')
     game = {state:3,menu_open:true}

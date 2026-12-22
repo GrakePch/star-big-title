@@ -4,10 +4,10 @@ const { ArrivalDetector, titleText } = require('../src/titles.cjs')
 const { QuantumZoom } = require('../src/quantum-zoom.cjs')
 
 const sequence = (detector = new ArrivalDetector()) => {
-  return (at, names, extra) => detector.next({
+  return (at, names, extra, announce) => detector.next({
     game:'GAME_STATE_IN_GAME', sequence:String(at),
     hierarchy:names.map(id => ({ id, display_name:id })), ...extra,
-  }, at)?.id
+  }, at, announce)?.id
 }
 
 const traveling = { quantum:'QUANTUM_TRAVEL_STATE_TRAVELING' }
@@ -212,6 +212,20 @@ test('cooldown is per ID, expires at 60s and never fires on a stationary frame',
   assert.equal(arrive(62000,'C'),'C')
   assert.equal(arrive(63000,'B'),'B')
   assert.equal(feed(123000,['B']),undefined)
+})
+
+test('preview tracks location without starting an arrival cooldown', () => {
+  const detector = new ArrivalDetector()
+  const feed = sequence(detector)
+  feed(0,['A'])
+  feed(500,['B'],{},false)
+  assert.equal(feed(1000,['B'],{},false),undefined)
+  assert.deepEqual(detector.current,['B'])
+  assert.equal(feed(1100,['B']),undefined)
+  feed(1500,['A'])
+  assert.equal(feed(2000,['A']),'A')
+  feed(2500,['B'])
+  assert.equal(feed(3000,['B']),'B')
 })
 
 test('cooldown changes preserve recent arrivals and zero only affects re-entry', () => {
