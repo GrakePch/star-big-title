@@ -20,6 +20,8 @@ Keep the game in the foreground. Windowed or borderless mode works best. Closing
 
 Press **Ctrl + Alt + F8** to replay the current location, even during quantum travel, jumps, menus, or loading. If the game stops reporting a location, replay uses the last location known to this connection. Manual replay does not affect the automatic cooldown.
 
+To capture titles in a recording, turn on **Recording Capture Test** and select **Star Big Title - Overlay** as the window source in your recording app. A silent sample stays visible while you set up the capture. Turn off the test when you're done.
+
 ## Settings
 
 Choose English, Chinese, or English with Chinese subtitles. You can preview the title sound, adjust its volume, or turn it off.
@@ -30,7 +32,7 @@ Choose English, Chinese, or English with Chinese subtitles. You can preview the 
 Use the reset arrow beside either slider to restore its default.
 
 <p align="center">
-  <img src="docs/settings-en.png" width="500" alt="Star Big Title settings with the bilingual Crusader preview, 85% maximum width and a 60-second cooldown">
+  <img src="docs/settings-en.png" width="500" alt="Star Big Title settings with a bilingual Crusader title preview">
 </p>
 
 ### Zoom on quantum exit
