@@ -90,6 +90,18 @@ const strings = {
 const $ = id => document.getElementById(id)
 const api = window.settings
 let current
+function measureTitlePreview() {
+  const sample = $('sample')
+  const text = sample.firstElementChild
+  text.style.fontSize = '100px'
+  const width = $('primary').getBoundingClientRect().width
+  const height = text.getBoundingClientRect().height
+  text.style.fontSize = ''
+  if (!width) return
+  sample.style.setProperty('--preview-font-unit',`${100 / width}cqw`)
+  // Reserve room at the largest width so the sliders stay put during a drag.
+  sample.style.setProperty('--preview-max-height',`${height / width * titleOptions.titleWidth.max}cqw`)
+}
 function updateAdjustment(key,t) {
   const slider = $(key)
   const unit = key === 'titleWidth' ? '%' : t.seconds
@@ -98,7 +110,7 @@ function updateAdjustment(key,t) {
   const reset = $(key+'Reset')
   reset.disabled = slider.value === initial
   reset.ariaLabel = reset.title = t.reset + ' · ' + t[key] + ' (' + initial + unit + ')'
-  if (key === 'titleWidth') $('sample').style.setProperty('--scale',slider.value / titleOptions.titleWidth.default)
+  if (key === 'titleWidth') $('sample').style.setProperty('--preview-width',slider.value)
 }
 for (const [key,option] of Object.entries(titleOptions)) {
   const slider = $(key)
@@ -163,9 +175,13 @@ function render(state) {
   if (previous?.volume !== state.volume || error === 'settings') $('volume').value = state.volume
   $('previewSound').ariaLabel = $('previewSound').title = t.previewSound
   updateLevel()
-  $('primary').textContent = mode === 'zh' ? crusader.zh : crusader.en.toUpperCase()
-  $('secondary').textContent = mode === 'both' ? crusader.zh : ''
   document.querySelector('main').hidden = false
+  if (previous?.mode !== mode) {
+    $('primary').textContent = mode === 'zh' ? crusader.zh : crusader.en.toUpperCase()
+    $('secondary').textContent = mode === 'both' ? crusader.zh : ''
+    measureTitlePreview()
+    document.fonts.ready.then(measureTitlePreview)
+  }
 }
 for (const key of ['sound','quantumZoom']) {
   $(key).addEventListener('change', () => api.change(key,$(key).selected))

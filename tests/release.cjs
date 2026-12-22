@@ -101,6 +101,18 @@ async function check() {
       assert.deepEqual(await resetButtons.evaluateAll(buttons=>buttons.map(b=>[b.title,b.ariaLabel,b.disabled])),
         labels.map(label=>[label,label,disabled]))
     }
+    const checkPreviewWidth = async percent => {
+      await page.evaluate(()=>document.fonts.ready)
+      const box = await page.locator('#sample').evaluate(el=>{
+        const card = el.getBoundingClientRect()
+        const content = el.firstElementChild.getBoundingClientRect()
+        return { target:card.width, actual:el.querySelector('#primary').getBoundingClientRect().width,
+          height:card.height, fits:content.top >= card.top && content.bottom <= card.bottom }
+      })
+      assert.ok(Math.abs(box.actual - box.target * percent / 100) < 1,JSON.stringify(box))
+      assert.equal(box.fits,true)
+      return box.height
+    }
     await lang('ui','en')
     await lang('mode','en')
     const sample = await page.locator('#sample').evaluate(el=>{
@@ -113,9 +125,11 @@ async function check() {
     assert.equal(sample.filter,'none')
     assert.equal(await page.textContent('#primary'),'CRUSADER')
     assert.equal(await page.textContent('#secondary'),'')
+    await checkPreviewWidth(85)
     await lang('mode','both')
     assert.equal(await page.textContent('#primary'),'CRUSADER')
     assert.equal(await page.textContent('#secondary'),'十字军')
+    const previewHeight = await checkPreviewWidth(85)
     const captureGroup = page.locator('main > section').nth(1)
     assert.equal(await captureGroup.locator('h2').textContent(),'Recording Capture Test')
     assert.equal(await captureGroup.evaluate(el=>el.previousElementSibling.querySelector('h2').textContent),'Game connection')
@@ -172,6 +186,7 @@ async function check() {
     const secondary = await fontSize(page,'#secondary')
     await page.locator('#titleWidth input').press('Home')
     await setting('titleWidth',20)
+    assert.equal(await checkPreviewWidth(20),previewHeight)
     assert.ok(Math.abs(await fontSize(page,'#primary') * 85/20 - primary) < .01)
     assert.ok(Math.abs(await fontSize(page,'#secondary') * 85/20 - secondary) < .01)
     await page.locator('#cooldownSeconds input').press('End')
@@ -197,10 +212,16 @@ async function check() {
     await lang('mode','zh')
     assert.equal(await page.textContent('#primary'),'十字军')
     assert.equal(await page.textContent('#secondary'),'')
+    const chinesePreviewHeight = await checkPreviewWidth(85)
+    await page.locator('#titleWidth input').press('End')
+    await setting('titleWidth',98)
+    assert.equal(await checkPreviewWidth(98),chinesePreviewHeight)
+    await page.click('#titleWidthReset')
+    await setting('titleWidth',85)
     await page.mouse.move(5,5)
     await page.waitForTimeout(500)
-    await page.screenshot({path:'.agents/settings-zh.png',scale:'css'})
-    assert.equal(await page.evaluate(()=>document.documentElement.scrollHeight <= innerHeight),true)
+    await page.screenshot({path:'.agents/settings-zh.png',scale:'css',fullPage:true})
+    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth <= innerWidth),true)
     assert.equal(await zoomSwitch.evaluate(el=>el.ariaLabel),'量子退出同步缩放')
     assert.equal(await obsPreview.evaluate(el=>el.ariaLabel),'录制捕捉测试')
     await zoomSwitch.click()
