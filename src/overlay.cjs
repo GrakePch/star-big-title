@@ -6,10 +6,7 @@ const { RAMP_MS, FADE_MS } = require('./quantum-zoom.cjs')
 const idleSize = { width:64, height:64 }
 const defaultPreviewSize = { width:1280, height:720 }
 
-function previewBounds(referenceBounds) {
-  const game = visibleGameRect()
-  if (game) return screen.screenToDipRect(null,game)
-
+function fallbackPreviewBounds(referenceBounds) {
   const workArea = screen.getDisplayMatching(referenceBounds).workArea
   const scale = Math.min(1, workArea.width / defaultPreviewSize.width, workArea.height / defaultPreviewSize.height)
   const width = Math.max(1,Math.round(defaultPreviewSize.width * scale))
@@ -33,13 +30,16 @@ function createOverlay() {
   window.setAlwaysOnTop(true, 'screen-saver')
   window.webContents.setWindowOpenHandler(() => ({ action:'deny' }))
   window.webContents.on('will-navigate', event => event.preventDefault())
-  // Windows fades in a newly shown native window. Keep it mapped and switch
-  // only the text, with a tiny empty surface between titles.
-  const loaded = window.loadFile(path.join(__dirname, 'overlay.html')).then(() => {
-    if (!window.isDestroyed()) window.showInactive()
-  })
   let id = 0, checking, timeout, live = false, replaying = false, zooming = false
-  let previewMode, pending
+  let previewMode, pending, lastGameBounds
+  // Keep the capture surface mapped at game size between titles. Resizing it
+  // on every trigger can leave Windows Graphics Capture on the idle frame.
+  const loaded = window.loadFile(path.join(__dirname, 'overlay.html')).then(() => {
+    if (window.isDestroyed()) return
+    syncIdleBounds()
+    window.showInactive()
+  })
+  const idleChecking = setInterval(syncIdleBounds, 500)
 
   function clear(finishSound = false) {
     if (!live && !timeout && !pending && !previewMode) return
@@ -50,22 +50,29 @@ function createOverlay() {
     replaying = false
     zooming = false
     timeout = pending = null
-    if (!window.isDestroyed()) {
-      window.webContents.send('clear-title',finishSound)
-      window.setBounds({ ...window.getBounds(), ...idleSize })
-    }
+    if (!window.isDestroyed()) window.webContents.send('clear-title',finishSound)
+  }
+
+  function resize(target) {
+    const current = window.getBounds()
+    if (Object.keys(target).some(k => current[k] !== target[k])) window.setBounds(target)
+  }
+
+  function fitGame(bounds) {
+    if (!bounds) return false
+    lastGameBounds = screen.screenToDipRect(null,bounds)
+    resize(lastGameBounds)
+    return true
+  }
+
+  function syncIdleBounds() {
+    if (!live && !previewMode && !window.isDestroyed()) fitGame(visibleGameRect())
   }
 
   function follow() {
-    const bounds = gameRect()
-    if (!bounds) {
-      clear()
-      return false
-    }
-    const target = screen.screenToDipRect(null, bounds)
-    const last = window.getBounds()
-    if (Object.keys(target).some(k => last[k] !== target[k])) window.setBounds(target)
-    return true
+    if (fitGame(gameRect())) return true
+    clear()
+    return false
   }
 
   function ready(event, token) {
@@ -105,15 +112,17 @@ function createOverlay() {
 
   function setPreview(enabled, mode, referenceBounds) {
     if (!enabled) {
-      if (previewMode) clear()
+      if (!previewMode) return
+      clear()
       previewMode = null
+      if (!fitGame(visibleGameRect())) resize(lastGameBounds ?? { ...window.getBounds(), ...idleSize })
       return
     }
     if (previewMode === mode) return
     // Keep this same native window and its bounds stable while OBS selects it.
     if (!previewMode) {
       clear()
-      window.setBounds(previewBounds(referenceBounds))
+      if (!fitGame(visibleGameRect())) resize(fallbackPreviewBounds(referenceBounds))
     }
     previewMode = mode
     sendTitle({ title:mode === 'zh' ? '地点标题' : 'LOCATION TITLE',
@@ -125,6 +134,7 @@ function createOverlay() {
   }
 
   function destroy() {
+    clearInterval(idleChecking)
     clear()
     ipcMain.removeListener('title-ready', ready)
     if (!window.isDestroyed()) window.destroy()

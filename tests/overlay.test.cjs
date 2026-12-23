@@ -17,12 +17,13 @@ const crusader = { id:'Stanton2', display_name:'Crusader' }
 async function fixture(t, { visibleBounds = null, displayArea = workArea,
   gameClient = gameBounds, toDip = bounds => bounds } = {}) {
   const ipcMain = new EventEmitter()
-  let window, foreground = false, gameChecks = 0
+  let window, foreground = false, gameChecks = 0, visible = visibleBounds
   class BrowserWindow {
     constructor(options) {
       window = this
       this.options = options
       this.bounds = { x:0, y:0, width:options.width, height:options.height }
+      this.resizes = []
       this.messages = []
       this.webContents = new EventEmitter()
       this.webContents.setWindowOpenHandler = () => {}
@@ -35,7 +36,7 @@ async function fixture(t, { visibleBounds = null, displayArea = workArea,
     isDestroyed() { return !!this.destroyed }
     destroy() { this.destroyed = true }
     getBounds() { return this.bounds }
-    setBounds(bounds) { this.bounds = bounds }
+    setBounds(bounds) { this.bounds = bounds; this.resizes.push(bounds) }
   }
   const screen = {
     screenToDipRect: (_,bounds) => toDip(bounds),
@@ -50,7 +51,7 @@ async function fixture(t, { visibleBounds = null, displayArea = workArea,
     if (name === 'electron') return { BrowserWindow, ipcMain, screen }
     if (name === './game-window.cjs') return {
       gameRect() { gameChecks++; return foreground ? gameClient : null },
-      visibleGameRect: () => visibleBounds,
+      visibleGameRect: () => visible,
     }
     return requireSource(name)
   },path.dirname(source),module)
@@ -60,6 +61,7 @@ async function fixture(t, { visibleBounds = null, displayArea = workArea,
   return {
     overlay, window, ipcMain,
     foreground: value => { foreground = value },
+    visibleGame: bounds => { visible = bounds },
     get gameChecks() { return gameChecks },
     get title() { return window.messages.findLast(([channel]) => channel === 'title')?.[1] },
     ready(id) { ipcMain.emit('title-ready',{ sender:window.webContents },id) },
@@ -140,7 +142,7 @@ test('preview fits a smaller display when no game window is available', async t 
   assert.deepEqual(fx.window.bounds,{ x:20, y:387, width:900, height:506 })
 })
 
-test('disabling preview restores the idle size and foreground-only live titles with their hold timer', async t => {
+test('disabling preview without a game restores the initial size and foreground-only title behavior', async t => {
   t.mock.timers.enable({ apis:['setTimeout','setInterval'] })
   const fx = await fixture(t)
   fx.overlay.setPreview(true,'en',settingsBounds)
@@ -164,7 +166,43 @@ test('disabling preview restores the idle size and foreground-only live titles w
   fx.ready(fx.title.id)
   t.mock.timers.tick(3000)
   assert.deepEqual(fx.window.messages.at(-1),['clear-title',true])
-  assert.equal(fx.window.bounds.width,64)
+  assert.deepEqual(fx.window.bounds,gameBounds)
+})
+
+test('keeps game bounds from startup through preview, replays, timeout and focus loss', async t => {
+  t.mock.timers.enable({ apis:['setTimeout','setInterval'] })
+  const fx = await fixture(t,{ visibleBounds:gameBounds })
+  assert.deepEqual(fx.window.bounds,gameBounds)
+  fx.overlay.setPreview(true,'en',settingsBounds)
+  fx.overlay.setPreview(false)
+  fx.foreground(true)
+  fx.overlay.replay(crusader,'en')
+  await Promise.resolve()
+  fx.ready(fx.title.id)
+  t.mock.timers.tick(3000)
+  assert.deepEqual(fx.window.messages.at(-1),['clear-title',true])
+  fx.overlay.replay(crusader,'en')
+  await Promise.resolve()
+  fx.ready(fx.title.id)
+  fx.foreground(false)
+  fx.visibleGame(null)
+  t.mock.timers.tick(100)
+  assert.deepEqual(fx.window.messages.at(-1),['clear-title',false])
+  t.mock.timers.tick(1000)
+  assert.deepEqual(fx.window.resizes,[gameBounds])
+})
+
+test('follows a game window that opens or resizes while the overlay is idle', async t => {
+  t.mock.timers.enable({ apis:['setTimeout','setInterval'] })
+  const fx = await fixture(t)
+  fx.visibleGame(gameBounds)
+  t.mock.timers.tick(500)
+  assert.deepEqual(fx.window.bounds,gameBounds)
+  const resized = { ...gameBounds, width:1280, height:720 }
+  fx.visibleGame(resized)
+  t.mock.timers.tick(500)
+  assert.deepEqual(fx.window.resizes,[gameBounds,resized])
+  assert.equal(fx.title,undefined)
 })
 
 test('turning preview off before its send cancels the pending sample', async t => {
