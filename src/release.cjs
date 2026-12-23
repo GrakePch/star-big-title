@@ -155,7 +155,7 @@ function create() {
   tray = new Tray(icon)
   tray.on('click',show)
   tray.on('double-click',show)
-  overlay = createOverlay()
+  overlay = createOverlay(win.getBounds())
   overlay.setTitleWidth(prefs.value.titleWidth)
   function applySound(volume = prefs.value.volume) {
     overlay.setVolume(prefs.value.sound ? volume / 100 : 0)

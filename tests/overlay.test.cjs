@@ -12,6 +12,7 @@ const loadOverlay = runInThisContext('(function(require,__dirname,module) {\n' +
 const gameBounds = { x:40, y:40, width:960, height:540 }
 const workArea = { x:-1920, y:50, width:1920, height:1000 }
 const settingsBounds = { x:-1200, y:100, width:670, height:824 }
+const fallbackBounds = { x:-1600, y:190, width:1280, height:720 }
 const crusader = { id:'Stanton2', display_name:'Crusader' }
 
 async function fixture(t, { visibleBounds = null, displayArea = workArea,
@@ -22,7 +23,8 @@ async function fixture(t, { visibleBounds = null, displayArea = workArea,
     constructor(options) {
       window = this
       this.options = options
-      this.bounds = { x:0, y:0, width:options.width, height:options.height }
+      const { x,y,width,height } = options
+      this.bounds = { x,y,width,height }
       this.resizes = []
       this.messages = []
       this.webContents = new EventEmitter()
@@ -55,7 +57,7 @@ async function fixture(t, { visibleBounds = null, displayArea = workArea,
     }
     return requireSource(name)
   },path.dirname(source),module)
-  const overlay = module.exports.createOverlay()
+  const overlay = module.exports.createOverlay(settingsBounds)
   t.after(() => overlay.destroy())
   await Promise.resolve()
   return {
@@ -84,7 +86,7 @@ test('preview stays visible with no game, after renderer acknowledgement and tel
   const fx = await fixture(t)
   fx.overlay.setPreview(true,'both',settingsBounds)
   await Promise.resolve()
-  assert.deepEqual(fx.window.bounds,{ x:-1600, y:190, width:1280, height:720 })
+  assert.deepEqual(fx.window.bounds,fallbackBounds)
   assert.equal(fx.title.title,'LOCATION TITLE')
   assert.equal(fx.title.subtitle,'地点标题')
   assert.equal(fx.title.silent,true)
@@ -142,17 +144,19 @@ test('preview fits a smaller display when no game window is available', async t 
   assert.deepEqual(fx.window.bounds,{ x:20, y:387, width:900, height:506 })
 })
 
-test('disabling preview without a game restores the initial size and foreground-only title behavior', async t => {
+test('without a game the overlay starts at preview size and stays there when preview ends', async t => {
   t.mock.timers.enable({ apis:['setTimeout','setInterval'] })
   const fx = await fixture(t)
+  assert.deepEqual(fx.window.bounds,fallbackBounds)
   fx.overlay.setPreview(true,'en',settingsBounds)
   await Promise.resolve()
   const previewId = fx.title.id
   fx.ready(previewId)
   fx.overlay.setPreview(false)
   assert.deepEqual(fx.window.messages.at(-1),['clear-title',false])
-  assert.equal(fx.window.bounds.width,64)
-  assert.equal(fx.window.bounds.height,64)
+  t.mock.timers.tick(1000)
+  assert.deepEqual(fx.window.bounds,fallbackBounds)
+  assert.deepEqual(fx.window.resizes,[])
   assert.equal(fx.overlay.show(crusader,'en'),false)
   fx.foreground(true)
   assert.equal(fx.overlay.show(crusader,'en'),true)
@@ -189,7 +193,12 @@ test('keeps game bounds from startup through preview, replays, timeout and focus
   t.mock.timers.tick(100)
   assert.deepEqual(fx.window.messages.at(-1),['clear-title',false])
   t.mock.timers.tick(1000)
-  assert.deepEqual(fx.window.resizes,[gameBounds])
+  fx.overlay.setPreview(true,'en',settingsBounds)
+  await Promise.resolve()
+  assert.equal(fx.title.title,'LOCATION TITLE')
+  fx.overlay.setPreview(false)
+  assert.deepEqual(fx.window.bounds,gameBounds)
+  assert.deepEqual(fx.window.resizes,[])
 })
 
 test('follows a game window that opens or resizes while the overlay is idle', async t => {

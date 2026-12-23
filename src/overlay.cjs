@@ -3,7 +3,6 @@ const { BrowserWindow, screen, ipcMain } = require('electron')
 const { gameRect, visibleGameRect } = require('./game-window.cjs')
 const { titleText } = require('./titles.cjs')
 const { RAMP_MS, FADE_MS } = require('./quantum-zoom.cjs')
-const idleSize = { width:64, height:64 }
 const defaultPreviewSize = { width:1280, height:720 }
 
 function fallbackPreviewBounds(referenceBounds) {
@@ -16,9 +15,11 @@ function fallbackPreviewBounds(referenceBounds) {
     y:workArea.y + Math.round((workArea.height - height) / 2) }
 }
 
-function createOverlay() {
+function createOverlay(referenceBounds) {
+  const initialGame = visibleGameRect()
+  const initialBounds = initialGame ? screen.screenToDipRect(null,initialGame) : fallbackPreviewBounds(referenceBounds)
   const window = new BrowserWindow({
-    show:false, ...idleSize, title:'Star Big Title - Overlay',
+    show:false, ...initialBounds, title:'Star Big Title - Overlay',
     transparent:true, frame:false, backgroundColor:'#00000000',
     focusable:false, skipTaskbar:true, hasShadow:false, resizable:false, movable:false,
     fullscreenable:false, minimizable:false, maximizable:false,
@@ -31,7 +32,7 @@ function createOverlay() {
   window.webContents.setWindowOpenHandler(() => ({ action:'deny' }))
   window.webContents.on('will-navigate', event => event.preventDefault())
   let id = 0, checking, timeout, live = false, replaying = false, zooming = false
-  let previewMode, pending, lastGameBounds
+  let previewMode, pending, hasGameBounds = !!initialGame
   // Keep the capture surface mapped at game size between titles. Resizing it
   // on every trigger can leave Windows Graphics Capture on the idle frame.
   const loaded = window.loadFile(path.join(__dirname, 'overlay.html')).then(() => {
@@ -60,8 +61,8 @@ function createOverlay() {
 
   function fitGame(bounds) {
     if (!bounds) return false
-    lastGameBounds = screen.screenToDipRect(null,bounds)
-    resize(lastGameBounds)
+    resize(screen.screenToDipRect(null,bounds))
+    hasGameBounds = true
     return true
   }
 
@@ -110,19 +111,19 @@ function createOverlay() {
     })
   }
 
-  function setPreview(enabled, mode, referenceBounds) {
+  function setPreview(enabled, mode, settingsBounds) {
     if (!enabled) {
       if (!previewMode) return
       clear()
       previewMode = null
-      if (!fitGame(visibleGameRect())) resize(lastGameBounds ?? { ...window.getBounds(), ...idleSize })
+      syncIdleBounds()
       return
     }
     if (previewMode === mode) return
     // Keep this same native window and its bounds stable while OBS selects it.
     if (!previewMode) {
       clear()
-      if (!fitGame(visibleGameRect())) resize(fallbackPreviewBounds(referenceBounds))
+      if (!fitGame(visibleGameRect()) && !hasGameBounds) resize(fallbackPreviewBounds(settingsBounds))
     }
     previewMode = mode
     sendTitle({ title:mode === 'zh' ? '地点标题' : 'LOCATION TITLE',
