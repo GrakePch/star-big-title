@@ -2,7 +2,7 @@
   "name": "star-big-title",
   "productName": "Star Big Title",
   "description": "Location titles for Star Citizen",
-  "version": "0.4.1",
+  "version": "0.4.2-rc.1",
   "license": "MIT",
   "private": true,
   "main": "src/release.cjs",
