@@ -6,15 +6,30 @@ const EXIT_SPEED = 500
 const clean = value => (value || '').trim().replace(/\s+/g, ' ')
 const isSystem = id => /SolarSystem$/i.test(id)
 const isGateway = place => /^RR_JP_/i.test(place.id) || /\bGateway$/i.test(clean(place.display_name))
+const isOrbitalMarker = place => Boolean(place && (/^OM[-_\s]?[1-6]\b/i.test(clean(place.display_name)) || /\bOM[-_]?[1-6]\b/i.test(place.id || '') || /Orbital\s*Marker/i.test(clean(place.display_name))))
 
-function titleText(place, language = 'both') {
+function titleText(place, language = 'both', hierarchy = null) {
   const entry = Object.hasOwn(locations, place.id) ? locations[place.id] : null
   const primary = entry ? (language === 'zh' ? entry.zh : entry.en) : place.display_name
-  return {
+  let subtitle = entry && language === 'both' ? clean(entry.zh) : ''
+  let segments
+  if (isOrbitalMarker(place) && Array.isArray(hierarchy) && hierarchy.length) {
+    const ctx = hierarchy
+      .filter(h => h && clean(h.display_name) && !/Star$/i.test(h.id || ''))
+      .map(h => clean(h.display_name).toUpperCase())
+      .reverse()
+    if (ctx.length) {
+      subtitle = ctx.join(' | ')
+      segments = ctx
+    }
+  }
+  const out = {
     title: clean(primary).toUpperCase(),
-    subtitle: entry && language === 'both' ? clean(entry.zh) : '',
+    subtitle,
     key: entry?.key ?? null,
   }
+  if (segments) out.segments = segments
+  return out
 }
 
 class ArrivalDetector {
@@ -76,7 +91,7 @@ class ArrivalDetector {
     if (frame.game !== 'GAME_STATE_IN_GAME' || frame.availability === 'NO_ACTOR' ||
         frame.game_events?.some(k => /_ACTOR_(DEAD|RESPAWN|SPAWN)$/.test(k))) {
       this.current = null
-      this.jump = this.exit = null
+      this.jump = this.exit = this.qtOm = null
       return
     }
     const path = frame.hierarchy
@@ -92,7 +107,14 @@ class ArrivalDetector {
       return this.trackExit(frame, ids, now, announce)
     }
     this.jump = null
+    if (frame.quantum === 'QUANTUM_TRAVEL_STATE_TRAVELING' && isOrbitalMarker(frame.destination) && clean(frame.destination.display_name)) {
+      this.qtOm = {
+        place: { id: frame.destination.id, display_name: clean(frame.destination.display_name) },
+        remaining: typeof frame.remaining_distance_m === 'number' ? frame.remaining_distance_m : null,
+      }
+    }
     if (!this.current || frame.menu) {
+      if (frame.menu) this.qtOm = null
       this.current = ids
       if (!this.atExit(path)) this.exit = null
       return
@@ -100,8 +122,15 @@ class ArrivalDetector {
     const place = path.at(-1)
     if (!clean(place.display_name)) return
     const samePrefix = ids.every((x, i) => x === this.current[i])
+    const checkOmExit = () => {
+      if (!this.qtOm || frame.quantum === 'QUANTUM_TRAVEL_STATE_TRAVELING') return
+      const om = this.qtOm
+      this.qtOm = null
+      const finished = frame.quantum === 'QUANTUM_TRAVEL_STATE_COOLDOWN' || om.remaining === null || om.remaining <= 150000
+      if (finished && announce) return this.announce(om.place, now)
+    }
     if (samePrefix && ids.length === this.current.length) {
-      if (!deferred) return
+      if (!deferred) return checkOmExit()
     } else {
       // Even in quantum, stable retreats change the baseline for the next arrival.
       const key = JSON.stringify(ids)
@@ -116,13 +145,14 @@ class ArrivalDetector {
         return
       }
       this.exit = null
-      if (samePrefix) return
+      if (samePrefix) return checkOmExit()
     }
     // A destination can already be stable before the drive reports arrival.
     if (frame.quantum === 'QUANTUM_TRAVEL_STATE_TRAVELING') {
       this.deferred = true
       return
     }
+    this.qtOm = null
     if (announce) return this.announce(place, now)
   }
 }

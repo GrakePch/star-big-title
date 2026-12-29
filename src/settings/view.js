@@ -1,222 +1,515 @@
-import '@material/web/button/filled-button.js'
-import '@material/web/button/text-button.js'
-import '@material/web/textfield/outlined-text-field.js'
-import '@material/web/iconbutton/icon-button.js'
-import '@material/web/labs/segmentedbutton/outlined-segmented-button.js'
-import '@material/web/labs/segmentedbuttonset/outlined-segmented-button-set.js'
-import '@material/web/dialog/dialog.js'
-import '@material/web/switch/switch.js'
-import '@material/web/slider/slider.js'
-import { Stanton2 as crusader } from '../data/locations.json'
 import titleOptions from '../title-options.cjs'
-import { mdiGamepadVariantOutline, mdiKeyOutline, mdiEyeOutline, mdiEyeOffOutline, mdiVideoOutline,
-  mdiFormatTitle, mdiRestore, mdiTranslate, mdiVolumeHigh, mdiPlayCircleOutline } from '@mdi/js'
 
-const icons = {
-  game:mdiGamepadVariantOutline, key:mdiKeyOutline, show:mdiEyeOutline,
-  hide:mdiEyeOffOutline, capture:mdiVideoOutline, title:mdiFormatTitle, language:mdiTranslate,
-  reset:mdiRestore, sound:mdiVolumeHigh, play:mdiPlayCircleOutline,
-}
-for (const svg of document.querySelectorAll('svg[data-icon]')) {
-  const path = document.createElementNS(svg.namespaceURI,'path')
-  path.setAttribute('d',icons[svg.dataset.icon])
-  svg.setAttribute('viewBox','0 0 24 24')
-  svg.setAttribute('aria-hidden','true')
-  svg.append(path)
+const HUD_WIDGET_KEYS = ['heading', 'power', 'shields', 'flight', 'reticle']
+const ALL_WIDGET_KEYS = ['heading', 'power', 'shields', 'flight', 'reticle', 'titles']
+
+const statusLabels = {
+  idle: 'Disconnected',
+  connecting: 'Connecting',
+  waiting: 'Waiting for game',
+  connected: 'Connected',
 }
 
-const strings = {
-  en:{
-    settings:'Settings', connection:'Game connection', titleLang:'Location titles', uiLang:'App language',
-    modes:['English','Chinese','English + Chinese'], preview:'Title preview',
-    titleWidth:'Max title width', cooldownSeconds:'Same-location cooldown', seconds:' s', reset:'Reset',
-    quantumZoom:'Zoom on quantum exit',
-    obsPreview:'Recording Capture Test',
-    sound:'Title sound', volume:'Volume', previewSound:'Preview sound',
-    tray:'Closing this window keeps the app in the system tray.', about:'About',
-    idle:'Disconnected', connecting:'Connecting', waiting:'Waiting for game', connected:'Connected',
-    label:'Game Telemetry Passphrase', saved:'Saved passphrase', reuse:'Leave blank to reuse',
-    connect:'Connect', disconnect:'Disconnect', cancel:'Cancel', forget:'Forget passphrase',
-    reveal:'Show passphrase', mask:'Hide passphrase',
-    hint:'Enable Game Telemetry in Star Citizen, then click the passphrase to copy it.',
-    savedHint:'Connect with the saved passphrase or paste a new one to replace it.',
-    activeHint:'Titles are on. Press Ctrl + Alt + F8 in game to replay the current location.',
-    waitHint:'Start Star Citizen and enable Game Telemetry. Retrying automatically.',
-    connectingHint:'Connecting to Star Citizen on this PC…',
-    invalid:'Paste a valid passphrase from the game settings (up to 128 ASCII characters).',
-    auth:'The game rejected the passphrase. Copy it again from the game settings.',
-    unsupported:'This game version does not support the telemetry interface.',
-    read:'Unable to read the saved passphrase. Paste it again.',
-    save:'Connected, but the passphrase could not be saved on this PC.',
-    forgetError:'Could not delete the saved passphrase. Check folder permissions.',
-    settingsError:'Could not save this setting. Check folder permissions.',
-    help:'In Star Citizen, open Options → Comms, FOIP, VR & Head Tracking. Set Local Services Access to Local Only and Game Telemetry to Yes. Click Game Telemetry Passphrase and paste it here. Titles appear when the game is in the foreground. Use windowed or borderless mode.',
-    privacy:'The app reads local game telemetry to show titles. It keeps no flight history and uploads no data. After a successful connection, your passphrase is encrypted on this PC for automatic reconnection. Choose “Forget passphrase” to remove it. All settings stay on this PC.',
-    credits:'Independent, unofficial tool. Neither endorsed nor supported by RSI or Cloud Imperium Games. Chinese location names come from TheWanderingCitizen/SCCL via 42KIT. Locations without a matching translation use the in-game name.',
-    scope:'Original code and sound are MIT licensed. Community Chinese translations use CC BY-NC-SA 4.0. The SDK, game content and other third-party materials have separate terms.',
-    issues:'Report an issue on GitHub', licenses:'Licenses and notices', done:'Done',
-  },
-  zh:{
-    settings:'设置', connection:'游戏连接', titleLang:'地点标题', uiLang:'界面语言',
-    modes:['英文','中文','英文 + 中文副标题'], preview:'标题预览',
-    titleWidth:'标题最大宽度', cooldownSeconds:'同一地点冷却时间', seconds:' 秒', reset:'恢复默认',
-    quantumZoom:'量子退出同步缩放',
-    obsPreview:'录制捕捉测试',
-    sound:'标题音效', volume:'音量', previewSound:'试听音效',
-    tray:'关闭窗口后，应用将在系统托盘中继续运行。', about:'关于',
-    idle:'未连接', connecting:'连接中', waiting:'等待游戏', connected:'已连接',
-    label:'游戏遥测口令', saved:'已保存口令', reuse:'留空使用已保存的口令',
-    connect:'连接', disconnect:'断开连接', cancel:'取消', forget:'清除口令',
-    reveal:'显示口令', mask:'隐藏口令',
-    hint:'在游戏设置中开启 Game Telemetry，点击 Game Telemetry Passphrase 复制口令。',
-    savedHint:'可直接使用已保存的口令连接，也可粘贴新口令进行替换。',
-    activeHint:'标题已开启。在游戏中按 Ctrl + Alt + F8 可重播当前地点。',
-    waitHint:'请启动游戏并开启 Game Telemetry，应用会自动重试。',
-    connectingHint:'正在连接本机的 Star Citizen…',
-    invalid:'请粘贴有效的游戏遥测口令，最多 128 个 ASCII 字符。',
-    auth:'游戏拒绝了此口令，请回到游戏设置重新复制。',
-    unsupported:'当前游戏版本不支持此遥测接口。',
-    read:'无法读取已保存的口令，请重新粘贴。',
-    save:'已连接，但口令未能加密保存到本机。',
-    forgetError:'无法清除已保存的口令，请检查文件夹权限。',
-    settingsError:'无法保存设置，请检查文件夹权限。',
-    help:'打开游戏设置 → Comms, FOIP, VR & Head Tracking，将 Local Services Access 设为 Local Only，Game Telemetry 设为 Yes。点击 Game Telemetry Passphrase 后在此粘贴。游戏处于前台时才会显示标题，建议使用窗口或无边框模式。',
-    privacy:'应用只在本机读取游戏遥测，用于显示地点标题。不保存飞行记录，不上传数据。连接成功后，口令会加密保存在本机，下次启动自动重连。可通过“清除口令”删除。所有设置均保留在本机。',
-    credits:'独立非官方工具，未获 RSI 或 Cloud Imperium Games 背书或支持。中文地名来自星际公民汉化组的 TheWanderingCitizen/SCCL 仓库，经 42KIT 获取。未匹配时显示游戏原名。',
-    scope:'原创代码和音效采用 MIT 许可。社区中文译文采用 CC BY-NC-SA 4.0 许可。SDK、游戏内容及其他第三方材料适用各自条款。',
-    issues:'在 GitHub 上反馈', licenses:'许可与声明', done:'完成',
-  },
+const hintMessages = {
+  hint: 'Enable Game Telemetry in Star Citizen, click the passphrase to copy it, and paste it above.',
+  savedHint: 'Click Connect to reuse your saved passphrase, or paste a new one to replace it.',
+  activeHint: 'Overlay is live. Press Ctrl + Alt + F8 in game to replay the current location.',
+  waitHint: 'Start Star Citizen and enable Game Telemetry. Retrying automatically…',
+  connectingHint: 'Connecting to Star Citizen on this PC…',
+  invalid: 'Paste a valid passphrase from Star Citizen settings (up to 128 ASCII characters).',
+  auth: 'The game rejected the passphrase. Copy it again from Star Citizen settings.',
+  unsupported: 'This game version does not support the telemetry interface.',
+  read: 'Unable to read the saved passphrase. Paste it again.',
+  save: 'Connected, but the passphrase could not be saved on this PC.',
+  forgetError: 'Could not delete the saved passphrase. Check folder permissions.',
+  settingsError: 'Could not save this setting. Check folder permissions.',
 }
+
 const $ = id => document.getElementById(id)
 const api = window.settings
 let current
-function measureTitlePreview() {
-  const sample = $('sample')
-  const text = sample.firstElementChild
-  text.style.fontSize = '100px'
-  const width = $('primary').getBoundingClientRect().width
-  const height = text.getBoundingClientRect().height
-  text.style.fontSize = ''
-  if (!width) return
-  sample.style.setProperty('--preview-font-unit',`${100 / width}cqw`)
-  // Reserve room at the largest width so the sliders stay put during a drag.
-  sample.style.setProperty('--preview-max-height',`${height / width * titleOptions.titleWidth.max}cqw`)
+
+const fmtSec = ms => (Number(ms || 0) / 1000).toFixed(1) + 's'
+const fmtPx = px => (px > 0 ? '+' : '') + Math.round(px) + 'px'
+
+// Symmetric screen-edge inset mapping when "All HUD Widgets" is targeted
+function applySymmetricInset(baseOffsets, axis, val) {
+  const next = {}
+  for (const k of ALL_WIDGET_KEYS) {
+    next[k] = { x: baseOffsets?.[k]?.x ?? 0, y: baseOffsets?.[k]?.y ?? 0 }
+  }
+  if (axis === 'x') {
+    next.power.x = val
+    next.titles.x = val
+    next.shields.x = -val
+    next.flight.x = current?.flightAlign === 'center' ? 0 : -val
+    next.heading.x = 0
+  } else {
+    next.heading.y = val
+    next.power.y = val
+    next.shields.y = val
+    next.flight.y = -val
+    next.titles.y = -val
+  }
+  return next
 }
-function updateAdjustment(key,t) {
-  const slider = $(key)
-  const unit = key === 'titleWidth' ? '%' : t.seconds
-  const initial = titleOptions[key].default
-  $(key+'Value').value = slider.ariaValueText = slider.value + unit
-  const reset = $(key+'Reset')
-  reset.disabled = slider.value === initial
-  reset.ariaLabel = reset.title = t.reset + ' · ' + t[key] + ' (' + initial + unit + ')'
-  if (key === 'titleWidth') $('sample').style.setProperty('--preview-width',slider.value)
-}
-for (const [key,option] of Object.entries(titleOptions)) {
+
+for (const [key, option] of Object.entries(titleOptions)) {
   const slider = $(key)
   slider.min = option.min
   slider.max = option.max
   slider.step = option.step
-  slider.addEventListener('input',() => {
-    updateAdjustment(key,strings[current.ui])
-    if (key === 'titleWidth' && current.obsPreview) api.adjustTitleWidth(slider.value)
+  slider.addEventListener('input', () => {
+    const val = Number(slider.value)
+    const unit = key === 'titleWidth' ? '%' : 's'
+    $(key + 'Value').value = val + unit
+    $(key + 'Reset').disabled = val === option.default
+    if (key === 'titleWidth' && current.obsPreview) api.adjustTitleWidth(val)
   })
-  slider.addEventListener('change',() => api.change(key,slider.value))
-  $(key+'Reset').onclick = () => api.change(key,option.default)
+  slider.addEventListener('change', () => api.change(key, Number(slider.value)))
+  $(key + 'Reset').onclick = () => api.change(key, option.default)
 }
+
 function updateLevel() {
-  const volume = $('volume').value
-  $('level').value = volume + '%'
-  $('previewSound').disabled = !current.sound || !volume
+  const vol = Number($('volume').value)
+  $('level').value = vol + '%'
+  $('previewSound').disabled = !current.sound || !vol
 }
+
+function syncWidgetSlidersFromState() {
+  if (!current) return
+  const target = $('widgetTarget').value
+  const isAll = target === 'all'
+  const scaleVal = isAll ? (current.widgetScales?.flight ?? 100) : (current.widgetScales?.[target] ?? 100)
+  const speedVal = isAll ? (current.widgetSpeeds?.flight ?? 25) : (current.widgetSpeeds?.[target] ?? 25)
+  const defaultDelay = target === 'titles' ? 3000 : 7200
+  const delayVal = isAll ? (current.widgetDelays?.flight ?? 7200) : (current.widgetDelays?.[target] ?? defaultDelay)
+  const offX = isAll ? (current.widgetOffsets?.power?.x ?? 0) : (current.widgetOffsets?.[target]?.x ?? 0)
+  const offY = isAll ? (current.widgetOffsets?.power?.y ?? 0) : (current.widgetOffsets?.[target]?.y ?? 0)
+
+  const isTitles = target === 'titles'
+  for (const id of ['widgetScaleLabel', 'widgetScale', 'widgetScaleValue', 'widgetScaleReset', 'widgetSpeedLabel', 'widgetSpeed', 'widgetSpeedValue', 'widgetSpeedReset']) {
+    $(id).hidden = isTitles
+  }
+  $('widgetScale').value = scaleVal
+  $('widgetScaleValue').value = scaleVal + '%'
+  $('widgetScaleReset').disabled = scaleVal === 100
+
+  $('widgetOffsetXLabel').textContent = isAll ? 'Inset X' : 'Offset X'
+  $('widgetOffsetYLabel').textContent = isAll ? 'Inset Y' : 'Offset Y'
+  $('widgetOffsetX').value = offX
+  $('widgetOffsetXValue').value = fmtPx(offX)
+  $('widgetOffsetXReset').disabled = offX === 0
+  $('widgetOffsetY').value = offY
+  $('widgetOffsetYValue').value = fmtPx(offY)
+  $('widgetOffsetYReset').disabled = offY === 0
+
+  $('widgetSpeed').value = speedVal
+  $('widgetSpeedValue').value = speedVal + '%'
+  $('widgetSpeedReset').disabled = speedVal === 25
+
+  $('widgetDelay').value = delayVal
+  $('widgetDelayValue').value = fmtSec(delayVal)
+  $('widgetDelayReset').disabled = delayVal === defaultDelay
+
+  const titleSpeedPct = current.widgetSpeeds?.titles ?? 100
+  $('titleSpeed').value = titleSpeedPct
+  $('titleSpeedValue').value = titleSpeedPct + '%'
+  $('titleSpeedReset').disabled = titleSpeedPct === 100
+
+  const titleDelayMs = current.widgetDelays?.titles ?? 3000
+  $('titleDelay').value = titleDelayMs
+  $('titleDelayValue').value = fmtSec(titleDelayMs)
+  $('titleDelayReset').disabled = titleDelayMs === 3000
+
+  const rx = current.widgetOffsets?.reticle?.x ?? 0
+  const ry = current.widgetOffsets?.reticle?.y ?? 0
+  if ($('reticleOffsetX')) {
+    $('reticleOffsetX').value = rx
+    $('reticleOffsetXValue').value = fmtPx(rx)
+    $('reticleOffsetXReset').disabled = rx === 0
+    $('reticleOffsetY').value = ry
+    $('reticleOffsetYValue').value = fmtPx(ry)
+    $('reticleOffsetYReset').disabled = ry === 0
+  }
+}
+
+function updateColorUI(hex) {
+  const normalized = (hex || '#b8b8b8').toLowerCase()
+  $('hudColor').value = normalized
+  $('hudColorHex').textContent = normalized.toUpperCase()
+  $('sample').style.color = normalized
+  for (const btn of document.querySelectorAll('#colorSwatches .swatch-btn')) {
+    btn.classList.toggle('active', btn.dataset.color.toLowerCase() === normalized)
+  }
+}
+
 function render(state) {
   const previous = current
   current = state
-  const { mode, ui, phase, error, saved } = state
-  const t = strings[ui]
-  document.documentElement.lang = ui === 'zh' ? 'zh-CN' : 'en'
-  document.querySelectorAll('[data-text]').forEach(el => { el.textContent = t[el.dataset.text] })
+  const { phase, error, saved } = state
+
   $('status').dataset.phase = phase
-  $('status').textContent = t[phase]
-  $('version').textContent = 'v'+state.version
+  $('statusText').textContent = statusLabels[phase] || phase
+  $('version').textContent = 'v' + state.version
+
   const idle = phase === 'idle'
-  $('secret').label = saved ? t.saved : t.label
-  $('secret').placeholder = idle && saved ? t.reuse : ''
+  $('secret').placeholder = idle && saved
+    ? 'Leave blank to reuse saved passphrase'
+    : 'Paste Star Citizen Game Telemetry Passphrase'
   $('secret').disabled = !idle
   $('eye').hidden = !idle
-  $('eye').ariaLabel = $('eye').selected ? t.mask : t.reveal
   $('forget').hidden = !saved
-  $('forget').textContent = t.forget
-  $('action').textContent = idle ? t.connect : phase === 'connected' ? t.disconnect : t.cancel
+  $('action').textContent = idle ? 'Connect' : phase === 'connected' ? 'Disconnect' : 'Cancel'
   $('action').classList.toggle('secondary', !idle)
-  const reason = ['settings','forget'].includes(error) ? error+'Error' : error
-  $('hint').classList.toggle('warning',!!error)
-  $('hint').textContent = t[reason] || (idle ? saved ? t.savedHint : t.hint :
-    phase === 'waiting' ? t.waitHint : phase === 'connected' ? t.activeHint : t.connectingHint)
-  for (const [key,label] of [['ui',t.uiLang],['mode',t.titleLang]]) {
-    $(key).ariaLabel = label
-    Array.from($(key).children).forEach((button,i) => {
-      if (key === 'mode') button.label = t.modes[i]
-      button.selected = button.dataset.value === state[key]
-    })
+
+  const reason = ['settings', 'forget'].includes(error) ? error + 'Error' : error
+  $('hint').classList.toggle('warning', !!error)
+  $('hint').textContent = hintMessages[reason] || (idle ? (saved ? hintMessages.savedHint : hintMessages.hint) :
+    phase === 'waiting' ? hintMessages.waitHint : phase === 'connected' ? hintMessages.activeHint : hintMessages.connectingHint)
+
+  for (const btn of $('flightAlign').querySelectorAll('.seg-btn')) {
+    btn.classList.toggle('active', btn.dataset.value === state.flightAlign)
   }
-  $('sample').ariaLabel = t.preview
-  for (const key of Object.keys(titleOptions)) {
-    $(key).ariaLabel = t[key]
-    if (previous?.[key] !== state[key] || error === 'settings') $(key).value = state[key]
-    updateAdjustment(key,t)
+  if ($('titleStyle')) {
+    for (const btn of $('titleStyle').querySelectorAll('.seg-btn')) {
+      btn.classList.toggle('active', btn.dataset.value === (state.titleStyle || 'rogue'))
+    }
+    const isBig = state.titleStyle === 'big-title'
+    $('sample').style.textAlign = isBig ? 'center' : 'left'
+    $('primary').style.letterSpacing = isBig ? '0.14em' : ''
+    $('previewSound').textContent = isBig ? 'Test Sting' : 'Test Tick'
   }
-  for (const key of ['sound','quantumZoom','obsPreview']) {
-    $(key).ariaLabel = t[key]
-    $(key).selected = state[key]
+
+  for (const key of ['sound', 'hudPreview', 'flightHud', 'tacticalRing', 'autoFadeIdle', 'hudVfx', 'titleVfx', 'titleShowFaction', 'titleShowTime', 'hideAll']) {
+    $(key).checked = Boolean(state[key])
   }
-  $('volume').ariaLabel = t.volume
+  $('obsPreviewCheck').checked = Boolean(state.obsPreview)
+  $('demoQt').checked = Boolean(state.demoQt)
+  $('demoQtWrap').classList.toggle('disabled', !state.hudPreview || phase === 'connected')
+  if (!recordingHotkey) updateHotkeyUI(state.toggleHotkey)
+  $('widgetFont').value = state.widgetFont || 'default'
+  $('titleFont').value = state.titleFont || 'default'
+  $('sample').style.fontFamily = resolveFontStack(state.titleFont || 'default')
+  updateSampleMeta(state)
+  updateVfxColorUI(state.vfxColor1, state.vfxColor2)
+
+  updateColorUI(state.hudColor)
+  syncWidgetSlidersFromState()
+
+  for (const [key, option] of Object.entries(titleOptions)) {
+    const val = state[key]
+    const unit = key === 'titleWidth' ? '%' : 's'
+    if (previous?.[key] !== val || error === 'settings') $(key).value = val
+    $(key + 'Value').value = val + unit
+    $(key + 'Reset').disabled = val === option.default
+  }
+
   $('volume').disabled = !state.sound
   if (previous?.volume !== state.volume || error === 'settings') $('volume').value = state.volume
-  $('previewSound').ariaLabel = $('previewSound').title = t.previewSound
   updateLevel()
+
   document.querySelector('main').hidden = false
-  if (previous?.mode !== mode) {
-    $('primary').textContent = mode === 'zh' ? crusader.zh : crusader.en.toUpperCase()
-    $('secondary').textContent = mode === 'both' ? crusader.zh : ''
-    measureTitlePreview()
-    document.fonts.ready.then(measureTitlePreview)
+}
+
+for (const key of ['sound', 'flightHud', 'tacticalRing', 'autoFadeIdle', 'hudVfx', 'titleVfx', 'titleShowFaction', 'titleShowTime', 'hideAll']) {
+  $(key).addEventListener('change', () => api.change(key, $(key).checked))
+}
+$('hudPreview').addEventListener('change', () => api.setHudPreview($('hudPreview').checked))
+$('obsPreviewCheck').addEventListener('change', () => api.setObsPreview($('obsPreviewCheck').checked))
+$('demoQt').addEventListener('change', () => api.setDemoQt($('demoQt').checked))
+$('testArrivalBtn').onclick = () => api.testArrival()
+$('replayPrintBtn').onclick = () => api.replayPrintout()
+
+$('hudColor').addEventListener('input', () => {
+  const color = $('hudColor').value
+  updateColorUI(color)
+  api.adjustWidgetStyle({ widget: 'all', color })
+})
+$('hudColor').addEventListener('change', () => api.change('hudColor', $('hudColor').value))
+for (const btn of document.querySelectorAll('#colorSwatches .swatch-btn')) {
+  btn.onclick = () => {
+    const color = btn.dataset.color
+    updateColorUI(color)
+    api.adjustWidgetStyle({ widget: 'all', color })
+    api.change('hudColor', color)
   }
 }
-for (const key of ['sound','quantumZoom']) {
-  $(key).addEventListener('change', () => api.change(key,$(key).selected))
+
+$('widgetTarget').addEventListener('change', syncWidgetSlidersFromState)
+
+// Scale
+$('widgetScale').addEventListener('input', () => {
+  const target = $('widgetTarget').value
+  if (target === 'titles') return
+  const val = Number($('widgetScale').value)
+  $('widgetScaleValue').value = val + '%'
+  $('widgetScaleReset').disabled = val === 100
+  if (target === 'all') {
+    for (const k of HUD_WIDGET_KEYS) api.adjustWidgetStyle({ widget: k, scale: val / 100 })
+  } else {
+    api.adjustWidgetStyle({ widget: target, scale: val / 100 })
+  }
+})
+$('widgetScale').addEventListener('change', () => {
+  const target = $('widgetTarget').value
+  if (target === 'titles') return
+  const val = Number($('widgetScale').value)
+  const next = { ...(current.widgetScales || {}) }
+  if (target === 'all') { for (const k of HUD_WIDGET_KEYS) next[k] = val } else { next[target] = val }
+  api.change('widgetScales', next)
+})
+$('widgetScaleReset').onclick = () => {
+  const target = $('widgetTarget').value
+  if (target === 'titles') return
+  const next = { ...(current.widgetScales || {}) }
+  if (target === 'all') { for (const k of HUD_WIDGET_KEYS) next[k] = 25 } else { next[target] = 25 }
+  api.change('widgetScales', next)
 }
-// Let an active preview follow the drag, then persist once on commit.
-$('volume').addEventListener('input',() => {
+
+// Offset X & Y
+function handleOffsetInput(axis) {
+  const slider = axis === 'x' ? $('widgetOffsetX') : $('widgetOffsetY')
+  const out = axis === 'x' ? $('widgetOffsetXValue') : $('widgetOffsetYValue')
+  const rst = axis === 'x' ? $('widgetOffsetXReset') : $('widgetOffsetYReset')
+  const val = Number(slider.value)
+  const target = $('widgetTarget').value
+  out.value = fmtPx(val)
+  rst.disabled = val === 0
+  if (target === 'all') {
+    const mapped = applySymmetricInset(current.widgetOffsets, axis, val)
+    for (const k of ALL_WIDGET_KEYS) {
+      api.adjustWidgetStyle({ widget: k, offsetX: mapped[k].x, offsetY: mapped[k].y })
+    }
+  } else {
+    api.adjustWidgetStyle(axis === 'x' ? { widget: target, offsetX: val } : { widget: target, offsetY: val })
+  }
+}
+
+function handleOffsetCommit(axis, forceVal = null) {
+  const slider = axis === 'x' ? $('widgetOffsetX') : $('widgetOffsetY')
+  const val = forceVal !== null ? forceVal : Number(slider.value)
+  const target = $('widgetTarget').value
+  let next
+  if (target === 'all') {
+    next = applySymmetricInset(current.widgetOffsets, axis, val)
+  } else {
+    next = {}
+    for (const k of ALL_WIDGET_KEYS) {
+      next[k] = { x: current.widgetOffsets?.[k]?.x ?? 0, y: current.widgetOffsets?.[k]?.y ?? 0 }
+    }
+    next[target][axis] = val
+  }
+  api.change('widgetOffsets', next)
+}
+
+$('widgetOffsetX').addEventListener('input', () => handleOffsetInput('x'))
+$('widgetOffsetX').addEventListener('change', () => handleOffsetCommit('x'))
+$('widgetOffsetXReset').onclick = () => handleOffsetCommit('x', 0)
+
+$('widgetOffsetY').addEventListener('input', () => handleOffsetInput('y'))
+$('widgetOffsetY').addEventListener('change', () => handleOffsetCommit('y'))
+$('widgetOffsetYReset').onclick = () => handleOffsetCommit('y', 0)
+
+function handleReticleOffsetInput(axis) {
+  const slider = axis === 'x' ? $('reticleOffsetX') : $('reticleOffsetY')
+  const out = axis === 'x' ? $('reticleOffsetXValue') : $('reticleOffsetYValue')
+  const rst = axis === 'x' ? $('reticleOffsetXReset') : $('reticleOffsetYReset')
+  const val = Number(slider.value)
+  out.value = fmtPx(val)
+  rst.disabled = val === 0
+  if ($('widgetTarget').value === 'reticle') {
+    const wSlider = axis === 'x' ? $('widgetOffsetX') : $('widgetOffsetY')
+    const wOut = axis === 'x' ? $('widgetOffsetXValue') : $('widgetOffsetYValue')
+    const wRst = axis === 'x' ? $('widgetOffsetXReset') : $('widgetOffsetYReset')
+    wSlider.value = val
+    wOut.value = fmtPx(val)
+    wRst.disabled = val === 0
+  }
+  api.adjustWidgetStyle(axis === 'x' ? { widget: 'reticle', offsetX: val } : { widget: 'reticle', offsetY: val })
+}
+
+function handleReticleOffsetCommit(axis, forceVal = null) {
+  const slider = axis === 'x' ? $('reticleOffsetX') : $('reticleOffsetY')
+  const val = forceVal !== null ? forceVal : Number(slider.value)
+  const next = {}
+  for (const k of ALL_WIDGET_KEYS) {
+    next[k] = { x: current.widgetOffsets?.[k]?.x ?? 0, y: current.widgetOffsets?.[k]?.y ?? 0 }
+  }
+  next.reticle[axis] = val
+  api.adjustWidgetStyle(axis === 'x' ? { widget: 'reticle', offsetX: val } : { widget: 'reticle', offsetY: val })
+  api.change('widgetOffsets', next)
+}
+
+$('reticleOffsetX')?.addEventListener('input', () => handleReticleOffsetInput('x'))
+$('reticleOffsetX')?.addEventListener('change', () => handleReticleOffsetCommit('x'))
+if ($('reticleOffsetXReset')) $('reticleOffsetXReset').onclick = () => handleReticleOffsetCommit('x', 0)
+$('reticleOffsetY')?.addEventListener('input', () => handleReticleOffsetInput('y'))
+$('reticleOffsetY')?.addEventListener('change', () => handleReticleOffsetCommit('y'))
+if ($('reticleOffsetYReset')) $('reticleOffsetYReset').onclick = () => handleReticleOffsetCommit('y', 0)
+
+// Print Speed (HUD widgets only — Arrival Title has its own Title Speed slider)
+$('widgetSpeed').addEventListener('input', () => {
+  const target = $('widgetTarget').value
+  if (target === 'titles') return
+  const val = Number($('widgetSpeed').value)
+  $('widgetSpeedValue').value = val + '%'
+  $('widgetSpeedReset').disabled = val === 25
+  if (target === 'all') {
+    for (const k of HUD_WIDGET_KEYS) api.adjustWidgetStyle({ widget: k, printSpeedPct: val })
+  } else {
+    api.adjustWidgetStyle({ widget: target, printSpeedPct: val })
+  }
+})
+$('widgetSpeed').addEventListener('change', () => {
+  const target = $('widgetTarget').value
+  if (target === 'titles') return
+  const val = Number($('widgetSpeed').value)
+  const next = { ...(current.widgetSpeeds || {}) }
+  if (target === 'all') { for (const k of HUD_WIDGET_KEYS) next[k] = val } else { next[target] = val }
+  api.change('widgetSpeeds', next)
+})
+$('widgetSpeedReset').onclick = () => {
+  const target = $('widgetTarget').value
+  if (target === 'titles') return
+  const next = { ...(current.widgetSpeeds || {}) }
+  if (target === 'all') { for (const k of HUD_WIDGET_KEYS) next[k] = 100 } else { next[target] = 100 }
+  api.change('widgetSpeeds', next)
+}
+$('applySpeedAllBtn').onclick = () => {
+  const val = Number($('widgetSpeed').value)
+  const next = { ...(current.widgetSpeeds || {}) }
+  for (const k of HUD_WIDGET_KEYS) {
+    next[k] = val
+    api.adjustWidgetStyle({ widget: k, printSpeedPct: val })
+  }
+  api.change('widgetSpeeds', next)
+}
+
+// Dedicated Arrival Title Speed slider (independent of HUD widget speeds)
+$('titleSpeed').addEventListener('input', () => {
+  const val = Number($('titleSpeed').value)
+  $('titleSpeedValue').value = val + '%'
+  $('titleSpeedReset').disabled = val === 100
+  api.adjustWidgetStyle({ widget: 'titles', printSpeedPct: val })
+})
+$('titleSpeed').addEventListener('change', () => {
+  const val = Number($('titleSpeed').value)
+  const next = { ...(current.widgetSpeeds || {}), titles: val }
+  api.change('widgetSpeeds', next)
+})
+$('titleSpeedReset').onclick = () => {
+  const next = { ...(current.widgetSpeeds || {}), titles: 100 }
+  api.adjustWidgetStyle({ widget: 'titles', printSpeedPct: 100 })
+  api.change('widgetSpeeds', next)
+}
+
+// Print Delay
+$('widgetDelay').addEventListener('input', () => {
+  const val = Number($('widgetDelay').value)
+  const target = $('widgetTarget').value
+  const defaultDelay = target === 'titles' ? 3000 : 7200
+  $('widgetDelayValue').value = fmtSec(val)
+  $('widgetDelayReset').disabled = val === defaultDelay
+  if (target === 'titles') {
+    $('titleDelay').value = val
+    $('titleDelayValue').value = fmtSec(val)
+    $('titleDelayReset').disabled = val === 3000
+    api.adjustWidgetStyle({ widget: 'titles', printDelayMs: val })
+  } else if (target === 'all') {
+    for (const k of HUD_WIDGET_KEYS) api.adjustWidgetStyle({ widget: k, printDelayMs: val })
+  } else {
+    api.adjustWidgetStyle({ widget: target, printDelayMs: val })
+  }
+})
+$('widgetDelay').addEventListener('change', () => {
+  const val = Number($('widgetDelay').value)
+  const target = $('widgetTarget').value
+  const next = { ...(current.widgetDelays || {}) }
+  if (target === 'all') { for (const k of HUD_WIDGET_KEYS) next[k] = val } else { next[target] = val }
+  api.change('widgetDelays', next)
+})
+$('widgetDelayReset').onclick = () => {
+  const target = $('widgetTarget').value
+  const next = { ...(current.widgetDelays || {}) }
+  if (target === 'all') { for (const k of HUD_WIDGET_KEYS) next[k] = 7200 }
+  else { next[target] = target === 'titles' ? 3000 : 7200 }
+  api.change('widgetDelays', next)
+}
+$('applyDelayHudBtn').onclick = () => {
+  const val = Number($('widgetDelay').value)
+  const next = { ...(current.widgetDelays || {}) }
+  for (const k of HUD_WIDGET_KEYS) {
+    next[k] = val
+    api.adjustWidgetStyle({ widget: k, printDelayMs: val })
+  }
+  api.change('widgetDelays', next)
+}
+
+// Dedicated Arrival Title Delay slider (synced with widgetDelays.titles)
+$('titleDelay').addEventListener('input', () => {
+  const val = Number($('titleDelay').value)
+  $('titleDelayValue').value = fmtSec(val)
+  $('titleDelayReset').disabled = val === 3000
+  if ($('widgetTarget').value === 'titles') {
+    $('widgetDelay').value = val
+    $('widgetDelayValue').value = fmtSec(val)
+    $('widgetDelayReset').disabled = val === 3000
+  }
+  api.adjustWidgetStyle({ widget: 'titles', printDelayMs: val })
+})
+$('titleDelay').addEventListener('change', () => {
+  const val = Number($('titleDelay').value)
+  const next = { ...(current.widgetDelays || {}), titles: val }
+  api.change('widgetDelays', next)
+})
+$('titleDelayReset').onclick = () => {
+  const next = { ...(current.widgetDelays || {}), titles: 3000 }
+  api.change('widgetDelays', next)
+}
+
+$('resetAllWidgets').onclick = () => {
+  const scales = {}, speeds = {}, delays = {}, offsets = {}
+  for (const k of ALL_WIDGET_KEYS) {
+    scales[k] = 100
+    speeds[k] = k === 'titles' ? 100 : 25
+    delays[k] = k === 'titles' ? 3000 : 7200
+    offsets[k] = { x: 0, y: 0 }
+  }
+  api.change('hudColor', '#b8b8b8')
+  api.change('widgetScales', scales)
+  api.change('widgetSpeeds', speeds)
+  api.change('widgetDelays', delays)
+  api.change('widgetOffsets', offsets)
+}
+
+$('volume').addEventListener('input', () => {
   updateLevel()
-  api.adjustVolume($('volume').value)
+  api.adjustVolume(Number($('volume').value))
 })
-$('volume').addEventListener('change', () => api.change('volume',$('volume').value))
+$('volume').addEventListener('change', () => api.change('volume', Number($('volume').value)))
 $('previewSound').onclick = () => api.previewSound()
-$('obsPreview').addEventListener('change', () => api.setObsPreview($('obsPreview').selected))
-for (const id of ['mode','ui']) {
-  $(id).addEventListener('segmented-button-set-selection',e => {
-    if (e.detail.selected) api.change(id,e.detail.button.dataset.value)
-  })
+
+for (const btn of $('flightAlign').querySelectorAll('.seg-btn')) {
+  btn.onclick = () => api.change('flightAlign', btn.dataset.value)
 }
-function mask() {
-  $('eye').selected = false
-  $('secret').type = 'password'
-  $('eye').ariaLabel = strings[current.ui].reveal
+if ($('titleStyle')) {
+  for (const btn of $('titleStyle').querySelectorAll('.seg-btn')) {
+    btn.onclick = () => api.change('titleStyle', btn.dataset.value)
+  }
 }
-$('eye').addEventListener('change', () => {
-  const visible = $('eye').selected
-  $('secret').type = visible ? 'text' : 'password'
-  $('eye').ariaLabel = strings[current.ui][visible ? 'mask' : 'reveal']
-})
+
+function mask() { $('secret').type = 'password' }
+$('eye').onclick = () => { $('secret').type = $('secret').type === 'password' ? 'text' : 'password' }
 window.addEventListener('blur', () => { if (current) mask() })
+
 $('action').onclick = () => {
   if (current.phase !== 'idle') return api.disconnect()
   const secret = $('secret').value.trim()
   if (!secret && !current.saved) {
     $('secret').focus()
     $('hint').classList.add('warning')
-    $('hint').textContent = strings[current.ui].invalid
+    $('hint').textContent = hintMessages.invalid
     return
   }
   mask()
@@ -224,14 +517,204 @@ $('action').onclick = () => {
   api.connect(secret)
 }
 $('secret').onkeydown = e => {
-  if (e.key === 'Enter' && !e.isComposing && e.composedPath()[0].tagName === 'INPUT') $('action').click()
+  if (e.key === 'Enter' && !e.isComposing) $('action').click()
 }
 $('forget').onclick = () => { mask(); $('secret').value = ''; api.forget() }
-$('about').onclick = () => $('info').show()
+$('about').onclick = () => $('info').showModal()
 $('licenses').onclick = async () => {
   if (!$('notice').textContent) $('notice').textContent = await api.licenses()
   $('notice').hidden = !$('notice').hidden
 }
 $('done').onclick = () => $('info').close()
+
 api.listen(render)
+
+
+let recordingHotkey = false
+
+function keyEventToAccelerator(e) {
+  const mods = []
+  if (e.ctrlKey) mods.push('Ctrl')
+  if (e.altKey) mods.push('Alt')
+  if (e.shiftKey) mods.push('Shift')
+  if (e.metaKey) mods.push('Super')
+  const code = e.code || ''
+  if (['ControlLeft','ControlRight','ShiftLeft','ShiftRight','AltLeft','AltRight','MetaLeft','MetaRight'].includes(code)) {
+    return null
+  }
+  let key = ''
+  if (/^Key[A-Z]$/.test(code)) key = code.slice(3)
+  else if (/^Digit[0-9]$/.test(code)) key = code.slice(5)
+  else if (/^F([1-9]|1[0-9]|2[0-4])$/.test(code)) key = code
+  else if (/^Numpad[0-9]$/.test(code)) key = 'num' + code.slice(6)
+  else {
+    const map = {
+      Space: 'Space', Tab: 'Tab', Enter: 'Return', Backspace: 'Backspace',
+      Insert: 'Insert', Delete: 'Delete', Home: 'Home', End: 'End',
+      PageUp: 'PageUp', PageDown: 'PageDown',
+      ArrowUp: 'Up', ArrowDown: 'Down', ArrowLeft: 'Left', ArrowRight: 'Right',
+      Backquote: '`', Minus: '-', Equal: '=', BracketLeft: '[', BracketRight: ']',
+      Backslash: '\\', Semicolon: ';', Quote: "'", Comma: ',', Period: '.', Slash: '/',
+    }
+    key = map[code] || ''
+  }
+  if (!key) return null
+  return [...mods, key].join('+')
+}
+
+function updateHotkeyUI(accel) {
+  const btn = $('toggleHotkeyBtn')
+  const clr = $('toggleHotkeyClear')
+  if (!btn || !clr) return
+  btn.classList.toggle('recording', recordingHotkey)
+  if (recordingHotkey) {
+    btn.textContent = 'Press key… (Esc)'
+    btn.classList.remove('assigned')
+    clr.disabled = true
+    return
+  }
+  const clean = typeof accel === 'string' ? accel.trim() : ''
+  btn.textContent = clean || 'Not Assigned'
+  btn.classList.toggle('assigned', !!clean)
+  clr.disabled = !clean
+}
+
+$('toggleHotkeyBtn').onclick = () => {
+  recordingHotkey = !recordingHotkey
+  updateHotkeyUI(current?.toggleHotkey)
+}
+$('toggleHotkeyClear').onclick = () => {
+  recordingHotkey = false
+  api.change('toggleHotkey', '')
+}
+window.addEventListener('keydown', e => {
+  if (!recordingHotkey) return
+  e.preventDefault()
+  e.stopPropagation()
+  if (e.code === 'Escape') {
+    recordingHotkey = false
+    updateHotkeyUI(current?.toggleHotkey)
+    return
+  }
+  const accel = keyEventToAccelerator(e)
+  if (!accel) return
+  recordingHotkey = false
+  updateHotkeyUI(accel)
+  api.change('toggleHotkey', accel)
+}, true)
+
+const FONT_STACKS = {
+  default: '"Bahnschrift Light Condensed", "Bahnschrift", "DIN Condensed", "Arial Narrow", "Helvetica Neue", sans-serif',
+  Bahnschrift: '"Bahnschrift", "DIN Alternate", "Segoe UI", sans-serif',
+  Orbitron: '"Orbitron", "Eurostile", sans-serif',
+  Rajdhani: '"Rajdhani", "Bahnschrift", sans-serif',
+  'Chakra Petch': '"Chakra Petch", "Bahnschrift", sans-serif',
+  'Exo 2': '"Exo 2", "Segoe UI", sans-serif',
+  'Share Tech Mono': '"Share Tech Mono", "Consolas", monospace',
+  'Space Grotesk': '"Space Grotesk", "Helvetica Neue", sans-serif',
+  Oswald: '"Oswald", "DIN Condensed", sans-serif',
+  Eurostile: '"Eurostile", "Orbitron", sans-serif',
+  'DIN Condensed': '"DIN Condensed", "Bahnschrift Light Condensed", sans-serif',
+  'Avenir Next': '"Avenir Next", "Segoe UI", sans-serif',
+  'Segoe UI': '"Segoe UI", -apple-system, sans-serif',
+  'Helvetica Neue': '"Helvetica Neue", Arial, sans-serif',
+  Consolas: '"Consolas", "Menlo", monospace',
+  Menlo: '"Menlo", "Consolas", monospace',
+}
+function resolveFontStack(name) {
+  return FONT_STACKS[name] || FONT_STACKS.default
+}
+
+$('widgetFont').addEventListener('change', () => {
+  const f = $('widgetFont').value
+  api.adjustWidgetStyle({ widget: 'all', widgetFont: f })
+  api.change('widgetFont', f)
+})
+$('titleFont').addEventListener('change', () => {
+  const f = $('titleFont').value
+  $('sample').style.fontFamily = resolveFontStack(f)
+  api.adjustWidgetStyle({ widget: 'titles', titleFont: f })
+  api.change('titleFont', f)
+})
+
+function resolveLocationFaction(titleText, subtitleText) {
+  const hay = ((titleText || '') + ' ' + (subtitleText || '')).toUpperCase()
+  if (/GRIM\s*HEX/.test(hay)) return 'NINE TAILS · UNLAWFUL'
+  if (/AREA\s*18|ARCCORP|BAIJINI|LYRIA|WALA/.test(hay)) return 'ARCCORP SECURITY · UEE'
+  if (/LORVILLE|HURSTON|EVERUS|ABERDEEN|ARIAL|ITA|MAGDA/.test(hay)) return 'HURSTON DYNAMICS · UEE'
+  if (/ORISON|CRUSADER|SERAPHIM|CELLIN|DAYMAR|YELA/.test(hay)) return 'CRUSADER INDUSTRIES · UEE'
+  if (/NEW\s*BABBAGE|MICROTECH|TRESSLER|CALLIOPE|CLIO|EUTERPE/.test(hay)) return 'MICROTECH · UEE'
+  if (/RUIN\s*STATION/.test(hay)) return 'HEADHUNTERS · PYRO'
+  if (/BLOOM/.test(hay)) return 'CITIZENS FOR PYRO · PYRO'
+  if (/PYRO|CHECKMATE|ORBITUARY|MONOX|TERMINUS|IGNIS|VATRA|ADIR|FAIRO|FUEGO/.test(hay)) return 'ROUGH & READY · PYRO'
+  if (/NYX|LEVSKI|DELAMAR/.test(hay)) return "PEOPLE'S ALLIANCE · NYX"
+  if (/STANTON/.test(hay)) return 'UEE · STANTON'
+  return 'UEE JURISDICTION'
+}
+function formatStarCitizenDateTime() {
+  const now = new Date()
+  const months = ['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC']
+  const mon = months[now.getUTCMonth()]
+  const day = String(now.getUTCDate()).padStart(2, '0')
+  const year = now.getUTCFullYear() + 930
+  const hh = String(now.getUTCHours()).padStart(2, '0')
+  const mm = String(now.getUTCMinutes()).padStart(2, '0')
+  return `${mon} ${day}, ${year} · ${hh}:${mm} SET`
+}
+function buildTitleMetaLine(titleText, subtitleText, showFaction, showTime) {
+  const parts = []
+  if (showFaction) parts.push(resolveLocationFaction(titleText, subtitleText))
+  if (showTime) parts.push(formatStarCitizenDateTime())
+  return parts.join('  //  ')
+}
+function updateSampleMeta(st) {
+  const facEl = $('sampleFaction')
+  const dtEl = $('sampleDatetime')
+  if (facEl) {
+    const showF = Boolean(st?.titleShowFaction)
+    facEl.textContent = showF ? resolveLocationFaction('AREA 18', 'ARCCORP | STANTON SYSTEM') : ''
+    facEl.hidden = !showF
+  }
+  if (dtEl) {
+    const showT = Boolean(st?.titleShowTime)
+    dtEl.textContent = showT ? formatStarCitizenDateTime() : ''
+    dtEl.hidden = !showT
+  }
+}
+
+function updateVfxColorUI(c1, c2) {
+  const n1 = (c1 || '#ffd35b').toLowerCase()
+  const n2 = (c2 || '#ff851a').toLowerCase()
+  $('vfxColor1').value = n1
+  $('vfxColor2').value = n2
+  for (const btn of document.querySelectorAll('#vfxPresets .vfx-preset-btn')) {
+    const match = btn.dataset.c1.toLowerCase() === n1 && btn.dataset.c2.toLowerCase() === n2
+    btn.classList.toggle('active', match)
+    btn.style.borderColor = match ? '#e2a44b' : ''
+  }
+}
+$('vfxColor1').addEventListener('input', () => {
+  const c1 = $('vfxColor1').value
+  updateVfxColorUI(c1, $('vfxColor2').value)
+  api.adjustWidgetStyle({ widget: 'all', vfxColor1: c1 })
+})
+$('vfxColor1').addEventListener('change', () => api.change('vfxColor1', $('vfxColor1').value))
+$('vfxColor2').addEventListener('input', () => {
+  const c2 = $('vfxColor2').value
+  updateVfxColorUI($('vfxColor1').value, c2)
+  api.adjustWidgetStyle({ widget: 'all', vfxColor2: c2 })
+})
+$('vfxColor2').addEventListener('change', () => api.change('vfxColor2', $('vfxColor2').value))
+for (const btn of document.querySelectorAll('#vfxPresets .vfx-preset-btn')) {
+  btn.onclick = () => {
+    const c1 = btn.dataset.c1
+    const c2 = btn.dataset.c2
+    updateVfxColorUI(c1, c2)
+    api.adjustWidgetStyle({ widget: 'all', vfxColor1: c1, vfxColor2: c2 })
+    api.change('vfxColor1', c1)
+    api.change('vfxColor2', c2)
+  }
+}
+
+
 render(await api.state())

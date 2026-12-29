@@ -375,3 +375,33 @@ test('no late gateway when the hierarchy fills in after exit, or false jump afte
   feed(2000,planet)
   assert.equal(feed(2500,planet),'Stanton2')
 })
+
+test('quantum travel to an orbital marker announces the OM on exit even when hierarchy stays on the planet or retreats from a landing zone', () => {
+  const detector = new ArrivalDetector(60)
+  const stanton = { id: 'StantonSolarSystem', display_name: 'Stanton System' }
+  const star = { id: 'StantonStar', display_name: 'Stanton' }
+  const arccorp = { id: 'Stanton3', display_name: 'ArcCorp' }
+  const area18 = { id: 'Stanton3_Area18', display_name: 'Area18' }
+  const om1 = { id: 'Stanton3_OM1', display_name: 'OM-1' }
+  const om3 = { id: 'Stanton3_OM3', display_name: 'OM-3' }
+  const feed = (at, hierarchy, extra = {}) => detector.next({ game: 'GAME_STATE_IN_GAME', hierarchy, ...extra }, at)
+
+  // Start at Area18, jump to OM-1 (hierarchy retreats to ArcCorp)
+  feed(0, [stanton, star, arccorp, area18])
+  assert.equal(feed(500, [stanton, star, arccorp], { quantum: 'QUANTUM_TRAVEL_STATE_TRAVELING', destination: om1, remaining_distance_m: 12000 }), undefined)
+  assert.equal(feed(1100, [stanton, star, arccorp], { quantum: 'QUANTUM_TRAVEL_STATE_COOLDOWN' })?.id, 'Stanton3_OM1')
+
+  // Jump from OM-1 to OM-3 (hierarchy stays ArcCorp throughout)
+  assert.equal(feed(2000, [stanton, star, arccorp], { quantum: 'QUANTUM_TRAVEL_STATE_TRAVELING', destination: om3, remaining_distance_m: 8000 }), undefined)
+  assert.equal(feed(2600, [stanton, star, arccorp], { quantum: 'QUANTUM_TRAVEL_STATE_IDLE' })?.id, 'Stanton3_OM3')
+
+  // Aborted jump far away (>150 km into IDLE) does not announce
+  const om4 = { id: 'Stanton3_OM4', display_name: 'OM-4' }
+  assert.equal(feed(3000, [stanton, star, arccorp], { quantum: 'QUANTUM_TRAVEL_STATE_TRAVELING', destination: om4, remaining_distance_m: 450000 }), undefined)
+  assert.equal(feed(3500, [stanton, star, arccorp], { quantum: 'QUANTUM_TRAVEL_STATE_IDLE' }), undefined)
+
+  // Subtitle uses current planet + system context
+  const formatted = titleText(om1, 'en', [stanton, star, arccorp])
+  assert.equal(formatted.title, 'OM-1')
+  assert.equal(formatted.subtitle, 'ARCCORP | STANTON SYSTEM')
+})

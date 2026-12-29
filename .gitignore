@@ -4,14 +4,15 @@
 !/.gitignore
 !/.gitattributes
 !/package.json
-!/package-lock.json
 !/README.md
-!/README.zh-CN.md
+!/README-WINDOWS.md
+!/start-star-cinema.bat
 !/docs/
 !/docs/settings-en.png
-!/docs/settings-zh-CN.png
 !/docs/microtech.gif
 !/docs/quantum-zoom.gif
+!/docs/star-cinema-hud-demo.gif
+!/docs/star-cinema-controls-demo.gif
 !/LICENSE
 !/THIRD_PARTY_NOTICES.txt
 
@@ -29,6 +30,7 @@
 !/src/replay-key.cjs
 !/src/stream.cjs
 !/src/telemetry.cjs
+!/src/telemetry-bus.cjs
 !/src/titles.cjs
 !/src/quantum-zoom.cjs
 !/src/overlay.cjs
@@ -36,9 +38,24 @@
 !/src/overlay.html
 !/src/overlay.css
 !/src/overlay.js
+!/src/widgets/
+!/src/widgets/flight-hud.js
+!/src/widgets/ship-3d.js
+!/src/lib/
+!/src/lib/three/
+!/src/lib/three/LICENSE
+!/src/lib/three/three.module.js
+!/src/lib/three/addons/
+!/src/lib/three/addons/loaders/
+!/src/lib/three/addons/loaders/GLTFLoader.js
+!/src/lib/three/addons/libs/
+!/src/lib/three/addons/libs/meshopt_decoder.module.js
+!/src/lib/three/addons/utils/
+!/src/lib/three/addons/utils/BufferGeometryUtils.js
 !/src/arrival.wav
 !/src/data/
 !/src/data/locations.json
+!/src/data/ship_names.json
 !/src/settings/
 !/src/settings/index.html
 !/src/settings/style.css
@@ -63,3 +80,4 @@
 !/tests/passphrase.test.cjs
 !/tests/preferences.test.cjs
 !/tests/titles.test.cjs
+!/tests/rogue-one.test.cjs

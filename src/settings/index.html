@@ -3,89 +3,326 @@
 <head>
   <meta charset="UTF-8">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'none'; connect-src 'none'">
-  <title>Star Big Title</title>
-  <link rel="stylesheet" href="../../node_modules/@fontsource-variable/google-sans/full.css">
+  <title>STAR CINEMA</title>
   <link rel="stylesheet" href="style.css">
   <script type="module" src="bundle.js"></script>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;600;700&family=Exo+2:wght@300;500;700&family=Orbitron:wght@400;600;700&family=Oswald:wght@300;500;600&family=Rajdhani:wght@400;600;700&family=Share+Tech+Mono&family=Space+Grotesk:wght@400;600&display=swap">
 </head>
 <body>
-  <header><img src="mark.svg" alt="" width="26" height="26">Star Big Title</header>
+  <header class="topbar">
+    <div class="brand">
+      <img src="mark.svg" alt="" width="20" height="20">
+      <span class="brand-name">STAR CINEMA</span>
+      <span class="brand-sub">TELEMETRY HUD</span>
+    </div>
+    <span id="status" class="status-pill" role="status" data-phase="idle">
+      <span class="status-dot"></span>
+      <span id="statusText">DISCONNECTED</span>
+    </span>
+  </header>
+
   <main hidden>
-    <div class="row head"><h1 data-text="settings"></h1><span id="status" role="status"></span></div>
-    <section>
-      <div class="row">
-        <h2><svg data-icon="game"></svg><span data-text="connection"></span></h2>
-        <md-text-button id="forget" hidden></md-text-button>
+    <!-- 1. Game Telemetry Connection -->
+    <section class="panel">
+      <div class="panel-head">
+        <span class="panel-title">GAME TELEMETRY CONNECTION</span>
+        <button type="button" id="forget" class="ghost-btn" hidden>Forget passphrase</button>
       </div>
-      <div class="row controls">
-        <md-outlined-text-field id="secret" type="password" autocomplete="off" spellcheck="false">
-          <svg slot="leading-icon" data-icon="key"></svg>
-          <md-icon-button slot="trailing-icon" id="eye" toggle>
-            <svg data-icon="show"></svg>
-            <svg slot="selected" data-icon="hide"></svg>
-          </md-icon-button>
-        </md-outlined-text-field>
-        <md-filled-button id="action"></md-filled-button>
+      <div class="conn-row">
+        <div class="input-wrap">
+          <input id="secret" type="password" autocomplete="off" spellcheck="false" placeholder="Paste Star Citizen Game Telemetry Passphrase">
+          <button type="button" id="eye" class="icon-btn" title="Show passphrase" aria-label="Show passphrase">👁</button>
+        </div>
+        <button type="button" id="action" class="primary-btn">Connect</button>
       </div>
-      <p id="hint" aria-live="polite"></p>
+      <p id="hint" class="hint-text" aria-live="polite"></p>
     </section>
-    <section class="row capture">
-      <h2><svg data-icon="capture"></svg><label for="obsPreview" data-text="obsPreview"></label></h2>
-      <md-switch id="obsPreview"></md-switch>
+
+    <!-- 2. Live Overlay Preview & Quick Actions -->
+    <section class="panel">
+      <div class="panel-head">
+        <span class="panel-title">LIVE OVERLAY PREVIEW</span>
+        <span class="panel-note">Tune widgets live on desktop without launching Star Citizen</span>
+      </div>
+      <div class="controls-row">
+        <label class="toggle-pill accent-cyan">
+          <input type="checkbox" id="hudPreview">
+          <span>Demo Flight HUD</span>
+        </label>
+        <label class="toggle-pill" id="demoQtWrap">
+          <input type="checkbox" id="demoQt">
+          <span>Simulate QT</span>
+        </label>
+        <label class="toggle-pill">
+          <input type="checkbox" id="obsPreviewCheck">
+          <span>OBS Static Test</span>
+        </label>
+        <span class="spacer"></span>
+        <button type="button" class="ctl-btn" id="testArrivalBtn">Test Arrival Title</button>
+        <button type="button" class="ctl-btn" id="replayPrintBtn">Replay Printout</button>
+      </div>
     </section>
-    <section>
-      <div class="row">
-        <h2><svg data-icon="title"></svg><span data-text="titleLang"></span></h2>
-        <div class="row zoom">
-          <label for="quantumZoom" data-text="quantumZoom"></label>
-          <md-switch id="quantumZoom"></md-switch>
+
+    <!-- 3. Flight Systems HUD -->
+    <section class="panel">
+      <div class="panel-head">
+        <span class="panel-title">FLIGHT SYSTEMS HUD</span>
+        <div class="seg-group" id="flightAlign" role="group">
+          <button type="button" class="seg-btn" data-value="right">Bottom Right</button>
+          <button type="button" class="seg-btn" data-value="center">Bottom Center</button>
         </div>
       </div>
-      <md-outlined-segmented-button-set id="mode">
-        <md-outlined-segmented-button data-value="en"></md-outlined-segmented-button>
-        <md-outlined-segmented-button data-value="zh"></md-outlined-segmented-button>
-        <md-outlined-segmented-button data-value="both"></md-outlined-segmented-button>
-      </md-outlined-segmented-button-set>
-      <div id="sample" aria-live="polite">
-        <div><strong id="primary"></strong><div id="secondary" lang="zh-CN"></div></div>
+      <div class="controls-row">
+        <label class="toggle-pill">
+          <input type="checkbox" id="flightHud">
+          <span>Flight Systems HUD</span>
+        </label>
+        <label class="toggle-pill">
+          <input type="checkbox" id="tacticalRing">
+          <span>Tactical Ring</span>
+        </label>
+        <label class="toggle-pill">
+          <input type="checkbox" id="autoFadeIdle">
+          <span>Auto-Fade (10s Idle)</span>
+        </label>
+        <label class="toggle-pill">
+          <input type="checkbox" id="hudVfx">
+          <span>HUD Glitch VFX</span>
+        </label>
+        <label class="toggle-pill">
+          <input type="checkbox" id="hideAll">
+          <span>Hide Entire Overlay</span>
+        </label>
       </div>
-      <div class="adjustments">
-        <label for="titleWidth" data-text="titleWidth"></label>
-        <md-slider id="titleWidth"></md-slider>
-        <output for="titleWidth" id="titleWidthValue"></output>
-        <md-icon-button id="titleWidthReset"><svg data-icon="reset"></svg></md-icon-button>
-        <label for="cooldownSeconds" data-text="cooldownSeconds"></label>
-        <md-slider id="cooldownSeconds"></md-slider>
-        <output for="cooldownSeconds" id="cooldownSecondsValue"></output>
-        <md-icon-button id="cooldownSecondsReset"><svg data-icon="reset"></svg></md-icon-button>
+      <div class="controls-row" style="margin-top:8px;flex-wrap:wrap;">
+        <span class="row-label">Glitch Colors</span>
+        <div class="swatches" id="vfxPresets">
+          <button type="button" class="ctl-btn vfx-preset-btn" data-c1="#ffd35b" data-c2="#ff851a" title="Pyro Gold / Orange">Pyro</button>
+          <button type="button" class="ctl-btn vfx-preset-btn" data-c1="#38bdf8" data-c2="#f43f5e" title="Cyan / Magenta">Cyber</button>
+          <button type="button" class="ctl-btn vfx-preset-btn" data-c1="#6ff0b5" data-c2="#38bdf8" title="Mint / Ice">Stanton</button>
+          <button type="button" class="ctl-btn vfx-preset-btn" data-c1="#ef4444" data-c2="#f59e0b" title="Crimson / Amber">Crimson</button>
+          <button type="button" class="ctl-btn vfx-preset-btn" data-c1="#f8fafc" data-c2="#7dd3fc" title="White / Ice">Ghost</button>
+        </div>
+        <input type="color" id="vfxColor1" class="color-input" value="#ffd35b" title="Glitch Color 1 (Left Split)">
+        <input type="color" id="vfxColor2" class="color-input" value="#ff851a" title="Glitch Color 2 (Right Split &amp; Scanlines)">
+      </div>
+      <div class="slider-grid compact-grid" style="margin-top:10px;">
+        <label for="reticleOffsetX" class="row-label">Ring Offset X</label>
+        <input type="range" id="reticleOffsetX" min="-600" max="600" step="2" value="0">
+        <output id="reticleOffsetXValue" class="mono-val">0px</output>
+        <button type="button" class="mini-btn" id="reticleOffsetXReset" title="Reset Ring X offset">↺</button>
+
+        <label for="reticleOffsetY" class="row-label">Ring Offset Y</label>
+        <input type="range" id="reticleOffsetY" min="-600" max="600" step="2" value="0">
+        <output id="reticleOffsetYValue" class="mono-val">0px</output>
+        <button type="button" class="mini-btn" id="reticleOffsetYReset" title="Reset Ring Y offset">↺</button>
+      </div>
+      <div class="hotkey-row">
+        <span class="row-label">Toggle Overlay Hotkey</span>
+        <button type="button" id="toggleHotkeyBtn" class="hotkey-btn">Not Assigned</button>
+        <button type="button" id="toggleHotkeyClear" class="mini-btn" title="Clear hotkey" disabled>✕</button>
+      </div>
+      <p class="hint-text">Fades out after 10s of steady flight; ignores heading, speed, altitude, VSI, and fuel changes. Wakes on mode, flag, power, shield, hull, or ship updates.</p>
+    </section>
+
+    <!-- 4. Widget Size, Color, Screen Offset & Timing -->
+    <section class="panel">
+      <div class="panel-head">
+        <span class="panel-title">WIDGET SIZE, COLOR, SCREEN OFFSET &amp; TIMING</span>
+        <button type="button" class="ghost-btn" id="resetAllWidgets">Reset All</button>
+      </div>
+
+      <div class="controls-row">
+        <span class="row-label">HUD &amp; Arrival Color</span>
+        <div class="swatches" id="colorSwatches">
+          <button type="button" class="swatch-btn" data-color="#b8b8b8" style="background:#b8b8b8" title="Rogue Silver"></button>
+          <button type="button" class="swatch-btn" data-color="#7dd3fc" style="background:#7dd3fc" title="Ice Cyan"></button>
+          <button type="button" class="swatch-btn" data-color="#e2a44b" style="background:#e2a44b" title="Tactical Amber"></button>
+          <button type="button" class="swatch-btn" data-color="#34d399" style="background:#34d399" title="Emerald"></button>
+          <button type="button" class="swatch-btn" data-color="#ef6461" style="background:#ef6461" title="Crimson"></button>
+        </div>
+        <input type="color" id="hudColor" class="color-input" value="#b8b8b8" aria-label="HUD Color">
+        <code id="hudColorHex" class="mono-val">#B8B8B8</code>
+        <span class="spacer"></span>
+        <span class="row-label">Widget</span>
+        <select id="widgetTarget" class="ctl-select">
+          <option value="all">All HUD Widgets</option>
+          <option value="flight">Flight Info</option>
+          <option value="power">Power Panel</option>
+          <option value="shields">Shields &amp; Ship</option>
+          <option value="heading">Heading</option>
+          <option value="reticle">Tactical Ring</option>
+          <option value="titles">Arrival Title</option>
+        </select>
+      </div>
+
+      <div class="slider-grid">
+        <label for="widgetScale" id="widgetScaleLabel" class="row-label">Scale</label>
+        <input type="range" id="widgetScale" min="60" max="160" step="5" value="100">
+        <output id="widgetScaleValue" class="mono-val">100%</output>
+        <button type="button" class="mini-btn" id="widgetScaleReset" title="Reset to 100%">↺</button>
+
+        <label for="widgetOffsetX" class="row-label" id="widgetOffsetXLabel">Inset X</label>
+        <input type="range" id="widgetOffsetX" min="-600" max="600" step="10" value="0">
+        <output id="widgetOffsetXValue" class="mono-val">0px</output>
+        <button type="button" class="mini-btn" id="widgetOffsetXReset" title="Reset X offset">↺</button>
+
+        <label for="widgetOffsetY" class="row-label" id="widgetOffsetYLabel">Inset Y</label>
+        <input type="range" id="widgetOffsetY" min="-600" max="600" step="10" value="0">
+        <output id="widgetOffsetYValue" class="mono-val">0px</output>
+        <button type="button" class="mini-btn" id="widgetOffsetYReset" title="Reset Y offset">↺</button>
+
+        <label for="widgetSpeed" id="widgetSpeedLabel" class="row-label">Print Speed</label>
+        <input type="range" id="widgetSpeed" min="5" max="300" step="5" value="25">
+        <output id="widgetSpeedValue" class="mono-val">25%</output>
+        <button type="button" class="mini-btn" id="widgetSpeedReset" title="Reset to 25%">↺</button>
+
+        <label for="widgetDelay" class="row-label">Widget Delay</label>
+        <input type="range" id="widgetDelay" min="0" max="10000" step="200" value="7200">
+        <output id="widgetDelayValue" class="mono-val">7.2s</output>
+        <button type="button" class="mini-btn" id="widgetDelayReset" title="Reset delay">↺</button>
+      </div>
+
+      <div class="controls-row">
+        <span class="hint-text" id="offsetHint">All HUD Widgets: Inset X/Y pulls edge widgets symmetrically inward for ultrawide &amp; large screens. Select a single widget to nudge it independently.</span>
+      </div>
+      <div class="controls-row">
+        <span class="row-label">Widget Font</span>
+        <select id="widgetFont" class="ctl-select">
+          <option value="default">Default (Rogue / Bahnschrift)</option>
+          <option value="Bahnschrift">Bahnschrift</option>
+          <option value="Orbitron">Orbitron (Sci-Fi)</option>
+          <option value="Rajdhani">Rajdhani (Tactical)</option>
+          <option value="Chakra Petch">Chakra Petch (Cyber)</option>
+          <option value="Exo 2">Exo 2 (Starship)</option>
+          <option value="Share Tech Mono">Share Tech Mono (Terminal)</option>
+          <option value="Space Grotesk">Space Grotesk (Modern)</option>
+          <option value="Oswald">Oswald (Condensed)</option>
+          <option value="Eurostile">Eurostile</option>
+          <option value="DIN Condensed">DIN Condensed</option>
+          <option value="Avenir Next">Avenir Next</option>
+          <option value="Segoe UI">Segoe UI</option>
+          <option value="Helvetica Neue">Helvetica Neue</option>
+          <option value="Consolas">Consolas (Mono)</option>
+          <option value="Menlo">Menlo (Mono)</option>
+        </select>
+        <span class="spacer"></span>
+        <button type="button" class="ctl-btn" id="applySpeedAllBtn">Apply Speed to HUD</button>
+        <button type="button" class="ctl-btn" id="applyDelayHudBtn">Apply Delay to HUD</button>
       </div>
     </section>
-    <section class="row sound">
-      <h2><svg data-icon="sound"></svg><label for="sound" data-text="sound"></label></h2>
-      <md-switch id="sound"></md-switch>
-      <md-slider id="volume" min="0" max="100" step="1"></md-slider>
-      <output id="level" for="volume"></output>
-      <md-icon-button id="previewSound"><svg data-icon="play"></svg></md-icon-button>
+
+    <!-- 5. Location Titles & Audio -->
+    <section class="panel">
+      <div class="panel-head">
+        <span class="panel-title">LOCATION TITLES &amp; AUDIO</span>
+        <div class="controls-row">
+          <label class="toggle-pill">
+            <input type="checkbox" id="sound">
+            <span>Terminal Tick</span>
+          </label>
+          <div class="inline-slider">
+            <input type="range" id="volume" min="0" max="100" step="1" value="35">
+            <output id="level" class="mono-val">35%</output>
+          </div>
+          <button type="button" class="ctl-btn" id="previewSound">Test Tick</button>
+        </div>
+      </div>
+
+      <div id="sample" class="rogue-preview" aria-live="polite">
+        <div id="primary" class="rogue-title">AREA 18</div>
+        <div id="secondary" class="rogue-subtitle">ARCCORP | STANTON SYSTEM</div>
+        <div id="sampleFaction" style="margin-top:5px;font-size:10.5px;letter-spacing:0.22em;opacity:0.82;"></div>
+        <div id="sampleDatetime" style="margin-top:3px;font-size:9.5px;letter-spacing:0.2em;opacity:0.68;"></div>
+      </div>
+
+      <div class="controls-row" style="margin-bottom:8px;flex-wrap:wrap;">
+        <div class="seg-group" id="titleStyle" role="group">
+          <button type="button" class="seg-btn" data-value="rogue">Rogue One</button>
+          <button type="button" class="seg-btn" data-value="big-title">Star Big Title</button>
+        </div>
+        <label class="toggle-pill">
+          <input type="checkbox" id="titleVfx">
+          <span>Title Glitch VFX</span>
+        </label>
+        <label class="toggle-pill">
+          <input type="checkbox" id="titleShowFaction">
+          <span>Show Faction</span>
+        </label>
+        <label class="toggle-pill">
+          <input type="checkbox" id="titleShowTime">
+          <span>In-Game Time &amp; Date</span>
+        </label>
+      </div>
+
+      <div class="controls-row" style="margin-bottom:8px;">
+        <span class="row-label">Title Font</span>
+        <select id="titleFont" class="ctl-select">
+          <option value="default">Default (Rogue / Bahnschrift)</option>
+          <option value="Bahnschrift">Bahnschrift</option>
+          <option value="Orbitron">Orbitron (Sci-Fi)</option>
+          <option value="Rajdhani">Rajdhani (Tactical)</option>
+          <option value="Chakra Petch">Chakra Petch (Cyber)</option>
+          <option value="Exo 2">Exo 2 (Starship)</option>
+          <option value="Share Tech Mono">Share Tech Mono (Terminal)</option>
+          <option value="Space Grotesk">Space Grotesk (Modern)</option>
+          <option value="Oswald">Oswald (Condensed)</option>
+          <option value="Eurostile">Eurostile</option>
+          <option value="DIN Condensed">DIN Condensed</option>
+          <option value="Avenir Next">Avenir Next</option>
+          <option value="Segoe UI">Segoe UI</option>
+          <option value="Helvetica Neue">Helvetica Neue</option>
+          <option value="Consolas">Consolas (Mono)</option>
+          <option value="Menlo">Menlo (Mono)</option>
+        </select>
+      </div>
+
+      <div class="slider-grid compact-grid">
+        <label for="titleSpeed" class="row-label">Title Speed</label>
+        <input type="range" id="titleSpeed" min="5" max="300" step="5" value="100">
+        <output id="titleSpeedValue" class="mono-val">100%</output>
+        <button type="button" class="mini-btn" id="titleSpeedReset" title="Reset to 100%">↺</button>
+
+        <label for="titleDelay" class="row-label">Title Delay</label>
+        <input type="range" id="titleDelay" min="0" max="10000" step="200" value="3000">
+        <output id="titleDelayValue" class="mono-val">3.0s</output>
+        <button type="button" class="mini-btn" id="titleDelayReset" title="Reset to 3.0s">↺</button>
+
+        <label for="titleWidth" class="row-label">Title Scale</label>
+        <input type="range" id="titleWidth">
+        <output id="titleWidthValue" class="mono-val"></output>
+        <button type="button" class="mini-btn" id="titleWidthReset" title="Reset">↺</button>
+
+        <label for="cooldownSeconds" class="row-label">Cooldown</label>
+        <input type="range" id="cooldownSeconds">
+        <output id="cooldownSecondsValue" class="mono-val"></output>
+        <button type="button" class="mini-btn" id="cooldownSecondsReset" title="Reset">↺</button>
+      </div>
     </section>
-    <section class="row language">
-      <h2><svg data-icon="language"></svg><span data-text="uiLang"></span></h2>
-      <md-outlined-segmented-button-set id="ui">
-        <md-outlined-segmented-button data-value="en" label="English"></md-outlined-segmented-button>
-        <md-outlined-segmented-button data-value="zh" label="简体中文"></md-outlined-segmented-button>
-      </md-outlined-segmented-button-set>
-    </section>
-    <footer class="row"><span data-text="tray"></span><md-text-button id="about" data-text="about"></md-text-button></footer>
+
+    <footer class="footer-bar">
+      <span class="hint-text">Closing this window keeps STAR CINEMA running in the system tray.</span>
+      <div class="footer-actions">
+        <button type="button" id="about" class="ghost-btn">About</button>
+      </div>
+    </footer>
   </main>
-  <md-dialog id="info">
-    <div slot="headline">Star Big Title <small id="version"></small></div>
-    <div slot="content">
-      <p data-text="help"></p><p data-text="privacy"></p><p data-text="credits"></p>
-      <p data-text="scope"></p>
-      <md-text-button href="https://github.com/GrakePch/star-big-title/issues" target="_blank" data-text="issues"></md-text-button>
-      <md-text-button id="licenses" data-text="licenses"></md-text-button>
+
+  <dialog id="info" class="modal">
+    <div class="modal-head">
+      <span>STAR CINEMA <small id="version"></small></span>
+      <button type="button" id="done" class="mini-btn">✕</button>
+    </div>
+    <div class="modal-body">
+      <p>In Star Citizen, open Options → Comms, FOIP, VR &amp; Head Tracking. Set Local Services Access to Local Only and Game Telemetry to Yes. Click Game Telemetry Passphrase and paste it here. Use windowed or borderless mode.</p>
+      <p>STAR CINEMA reads local game telemetry only. It keeps no flight history and uploads no data. All settings stay on this PC.</p>
+      <p>Independent, unofficial tool built on star-big-title. Neither endorsed nor supported by RSI or Cloud Imperium Games.</p>
+      <div class="modal-links">
+        <a href="https://github.com/GrakePch/star-big-title/issues" target="_blank" class="ghost-btn">Report an issue on GitHub</a>
+        <button type="button" id="licenses" class="ghost-btn">Licenses and notices</button>
+      </div>
       <pre hidden id="notice"></pre>
     </div>
-    <div slot="actions"><md-text-button id="done" data-text="done"></md-text-button></div>
-  </md-dialog>
+  </dialog>
 </body>
 </html>
